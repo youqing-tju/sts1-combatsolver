@@ -1,21 +1,20 @@
-# 第三方来源与署名
+# Third-party sources and attribution
 
-## 算法参考（MIT）
+## Algorithm reference (MIT)
 
-- **[Torch1230/CombatSolver](https://github.com/Torch1230/CombatSolver)** —— 本项目对标的 STS2 战斗求解器。
-  `search/` 里的 Beam Search 回合层结构、BFWS 新颖度搜索（`BfwsPackedNovelty` / `BfwsBoundedOpen` /
-  `BfwsEscapeBudget`）、宽度组合（`BeamWidthPortfolio` 五成员与准入门）、保留策略排序键、
-  药水战略成本、怪物 AI 镜像的组织方式，都是**按源码逐条翻译**的。
-  哪里搬了、哪里没搬、为什么没搬，逐项记在 [`docs/research/blueprint-parity.md`](docs/research/blueprint-parity.md)。
+- **[Torch1230/CombatSolver](https://github.com/Torch1230/CombatSolver)**: the Slay the Spire 2 combat solver used as this project's reference.
+  The turn-level Beam Search structure in `search/`, BFWS novelty search (`BfwsPackedNovelty` / `BfwsBoundedOpen` /
+  `BfwsEscapeBudget`), width portfolio (the five members of `BeamWidthPortfolio` and its admission gate), retention ordering keys,
+  strategic potion costs, and the organization of the mirrored monster AI are direct translations of the reference source code.
+  Each ported and unported feature, and the reason for the latter, is documented in [docs/research/blueprint-parity.md](docs/research/blueprint-parity.md).
 
-## 运行依赖（不随仓库分发）
+## Runtime dependencies (not distributed with this repository)
 
-- **Slay the Spire**（Mega Crit Games）—— 游戏本体、`desktop-1.0.jar`、卡牌文本与美术资源。
-  本项目不包含也不分发任何游戏资源；使用者需要自行拥有正版游戏。
-- **ModTheSpire**（Apache-2.0）—— mod 加载器，从 Steam 创意工坊获取。
-- **Gradle Wrapper**（Apache-2.0）—— 构建工具链。
+- **Slay the Spire** (Mega Crit Games): the original game, `desktop-1.0.jar`, card text, and artwork.
+  This project does not include or distribute any game assets; users must own a legitimate copy of the game.
+- **ModTheSpire** (Apache-2.0): mod loader, obtained from the Steam Workshop.
+- **Gradle Wrapper** (Apache-2.0): build toolchain.
 
-## 声明
+## Disclaimer
 
-本项目与 Mega Crit Games 无关联，未获其背书。所有游戏内名词（卡牌/遗物/怪物/能力名称）
-的版权归 Mega Crit Games 所有，本项目仅在描述游戏机制时引用。
+This project is not affiliated with or endorsed by Mega Crit Games. Copyright in all in-game terminology (card, relic, monster, and power names) belongs to Mega Crit Games; these terms are used only to describe game mechanics.
