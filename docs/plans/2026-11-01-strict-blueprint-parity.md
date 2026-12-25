@@ -1,50 +1,50 @@
-# 严格蓝本复刻纠偏计划（2026-11-01）
+# Strict reference-parity correction plan (2026-11-01)
 
-> **最高硬规则：禁止自创。蓝本没有 = 不做；不得用“用户此前要求”“最小等价”“本地扩展”“UI 适配”豁免。**
-> STS1/STS2 API 差异只允许改变翻译方式，不允许改变机制、默认值、约束强弱、状态顺序或失败语义。
-> 本文件取代 `2026-11-01-continuation-potion-design.md` 中所有与蓝本不一致的设计；旧文件仅保留历史记录。
+> **Overriding rule: do not invent behavior. If the reference lacks a mechanism, do not implement it. Previous user requests, minimal equivalence, local extensions, and UI adaptations do not provide exemptions.**
+> Differences between STS1/STS2 APIs may change only the translation method, never mechanics, defaults, constraint strength, state ordering, or failure semantics.
+> This file supersedes every inconsistent design in `2026-11-01-continuation-potion-design.md`; keep the old file only as a historical record.
 
-## 1. 当前事实与纠偏目标
+## 1. Current facts and objective
 
-当前 HEAD `a927e8c`、672 测试全绿，但全绿包含多条把自创行为钉成合同的测试，**不能视为 parity 证据**。
+Current HEAD `a927e8c`, 672 tests pass. However, some passing tests lock in invented behavior and **are not evidence of parity**.
 
-必须纠正：
+Required corrections:
 
-| 当前行为 | 蓝本标准 | 证据 |
+| Current behavior | Reference standard | Evidence |
 |---|---|---|
-| 默认采纳并冻结，失配仍照打 | 默认不冻结；回合开始精确 Continuation，miss 重算 | `Runtime/SolverController.cs:133-158,1077-1140` |
-| 把 `AdoptRoute` 与 `RouteFrozen` 合成“按序打到底” | 两者独立；冻结会关 FullAuto、暂停自动重算，失配路线只保留参考 | `SolverController.cs:128-158`；`UI/SolverOverlay.cs` 冻结按钮 tooltip |
-| 单步不可用只剔一步 | DeploymentDrift 清 source 并从根重算 | `SolverController.cs` 药水/卡牌/回合漂移部署分支 |
-| 无生还路线禁止出牌 | `Survives` 是排序键；只有 DeathTurn/LiveRisk 等明确停手机制 | `CombatBeamSolver.FinalPlanOrdering.cs:246-270`；`SolverController.cs:2783,3086-3110` |
-| 从最终节点链直接生成 continuation | best 只用于选边界；必须回放最终路线，在边界 `CapturePredicted` | `CombatBeamSolver.Terminal.cs:337-390` |
-| `ContinuationStamp.from` 单入口，手牌排序 | `CaptureLive` / `CapturePredicted` 分别归一化；四个牌堆均按原顺序 | `Runtime/ContinuationStamp.cs:68-182,337-349` |
-| 全局 Disabled 压过 Force | 显式 Force 仍可展开；Disabled 只决定未登记槽默认值 | `Search/PotionStrategySnapshot.cs:66-87` |
-| 全局 PotionPolicy 落盘 | 蓝本 `[JsonIgnore]`，每次新设置默认 Smart；只持久化每槽 directives | `Runtime/SolverSettings.cs:94-96` |
-| 自造 `policyRevision` | 蓝本无该字段；修改策略走保存、清 continuation/baseline、按自动计算状态 Manual 重搜 | `SolverController.cs:1899-1942,1964-2008` |
-| Force 失败时自造“钉住补搜→null” | 在统一候选池做资格过滤；无合格候选抛 `PotionPolicyUnsatisfiedException` | `CombatBeamSolver.FinalPlanOrdering.cs:246-280` |
-| 点 Tn 有界 AUTO、冻结诊断增强、自适应 16 行等本地行为 | 蓝本没有对应机制就不能冒充 parity；严格模式下撤销，不另造例外 | 蓝本 `ApplyCurrentTurn/AdoptRoute/RouteFrozen` 各自语义不同 |
+| Adopt and freeze by default, continue despite mismatch | Not frozen by default; exact Continuation at turn start, replan on miss | `Runtime/SolverController.cs:133-158,1077-1140` |
+| Conflate `AdoptRoute` and `RouteFrozen` as playing a plan to completion | Independent; freezing disables FullAuto and pauses automatic search, mismatched routes remain reference only | `SolverController.cs:128-158`; freeze-button tooltip in `UI/SolverOverlay.cs` |
+| Drop only an unavailable step | DeploymentDrift clears source and replans from root | Potion/card/turn drift deployment branches of `SolverController.cs` |
+| Ban play when no route survives | `Survives` is an ordering key; stop only under explicit mechanisms such as DeathTurn/LiveRisk | `CombatBeamSolver.FinalPlanOrdering.cs:246-270`; `SolverController.cs:2783,3086-3110` |
+| Directly generate continuation from final node chain | best selects boundaries only; replay final plan and invoke `CapturePredicted` at boundaries | `CombatBeamSolver.Terminal.cs:337-390` |
+| Single `ContinuationStamp.from` entry, sorted hand | `CaptureLive` / `CapturePredicted` separately normalize; all four piles retain order | `Runtime/ContinuationStamp.cs:68-182,337-349` |
+| Global Disabled overrides Force | Explicit Force can still expand; Disabled sets only default of unregistered slots | `Search/PotionStrategySnapshot.cs:66-87` |
+| Persist global PotionPolicy | Reference uses `[JsonIgnore]`, defaults new settings to Smart; persist only per-slot directives | `Runtime/SolverSettings.cs:94-96` |
+| Invented `policyRevision` | Reference has no such field; strategy changes save, clear continuation/baseline, and trigger Manual search according to automatic-calculation state | `SolverController.cs:1899-1942,1964-2008` |
+| Invent forced-potion supplementary search returning null when Force fails | Filter eligibility in unified candidate pool; throw `PotionPolicyUnsatisfiedException` if none qualify | `CombatBeamSolver.FinalPlanOrdering.cs:246-280` |
+| Local bounded AUTO by clicking Tn, enhanced freeze diagnostics, adaptive 16 rows, etc. | A mechanism absent from the reference cannot count as parity; remove it in strict mode without inventing exceptions | Reference `ApplyCurrentTurn/AdoptRoute/RouteFrozen` have distinct semantics |
 
-## 2. 实施原则
+## 2. Implementation principles
 
-1. **先撤自创，再修影子**。不得继续用冻结、剔步或删 stamp 字段掩盖镜像错误。
-2. 恢复蓝本行为不需要 paired A/B 证明“更好”；parity 本身就是验收。A/B 只用于评估蓝本已有机制的翻译是否正确。
-3. 不把 STS1 没有 STS2 的物种字段硬造出来；只映射 STS1 真实存在且蓝本有对应语义的状态。蓝本有而 STS1 未镜像的状态，应登记缺口，不得改成较宽松判等。
-4. 每个 Task 先把当前错误行为改成失败测试，再实现到蓝本语义；旧测试若断言自创行为，必须改成反向合同，不得删除后失去覆盖。
-5. 目标内自主修改、测试、构建、安装、真机验证和本地 commit；不 push，不砍搜索。
+1. **Remove invented behavior before fixing the shadow.** Do not continue masking mirror errors through freezing, dropping steps, or removing stamp fields.
+2. Restoring reference behavior does not require paired A/B to demonstrate improvement; parity itself is acceptance. Use A/B only to assess correctness of translation of reference mechanisms.
+3. Do not invent STS2-specific fields for STS1. Map only real STS1 state with corresponding reference semantics. Register unmirrored STS1 state supported by the reference as a gap rather than relaxing equality.
+4. For each Task, first turn current incorrect behavior into a failing test, then implement the reference semantics. If old tests assert invented behavior, rewrite them as reverse contracts rather than deleting coverage.
+5. Within scope, edit, test, build, install, validate in the live game, and commit locally. Do not push or cut search budgets.
 
 ---
 
-## Task 1：撤销默认冻结、单步剔除与无生还禁打
+## Task 1: Remove default freezing, single-step dropping, and the no-surviving-route prohibition
 
 **Files:**
 - Modify: `src/main/java/io/github/youqing/sts1solver/verify/AutoPilot.java`
-- Modify: `src/main/java/io/github/youqing/sts1solver/search/AsyncSearch.java`（仅删除禁打所需字段/注释；`survives` 若排序仍用则保留）
-- Modify: `src/main/java/io/github/youqing/sts1solver/search/BeamSolver.java`（只保留蓝本 Survives 排序语义）
+- Modify: `src/main/java/io/github/youqing/sts1solver/search/AsyncSearch.java` (remove only fields/comments required by the prohibition; retain `survives` if ordering uses it)
+- Modify: `src/main/java/io/github/youqing/sts1solver/search/BeamSolver.java` (preserve reference Survives ordering semantics only)
 - Test: `src/test/java/io/github/youqing/sts1solver/verify/AdoptRouteTest.java`
 - Test: `src/test/java/io/github/youqing/sts1solver/verify/NoSurvivingRouteTest.java`
 - Test: `src/test/java/io/github/youqing/sts1solver/verify/AutoPilotContinuationTest.java`
 
-**RED 合同：**
+**RED contracts:**
 ```java
 @Test public void routeIsNotFrozenByDefault();
 @Test public void stateMismatchReplansInsteadOfKeepingAdoptedRoute();
@@ -54,15 +54,16 @@
 @Test public void liveEndTurnRiskStopStillMatchesBlueprint();
 ```
 
-`noSurvivingRouteDoesNotInventDeploymentBan` 必须区分：`deathTurn == currentTurn` 仍按蓝本停；仅 `survives=false` 不得自造另一道闸。删除 `ADOPT_ROUTE_TO_THE_END` 及 adopt 分支，不把默认值从 true 改 false 后还保留自创模式作为产品开关。
+`noSurvivingRouteDoesNotInventDeploymentBan` must distinguish the two conditions: `deathTurn == currentTurn` still stops as in the reference; `survives=false` alone must not introduce another gate.
+Remove `ADOPT_ROUTE_TO_THE_END` and adopt branch altogether, rather than only changing the default from true to false and retaining an invented product switch.
 
-**GREEN：** 默认走精确 Continuation；任何部署漂移清旧 source 并 root replan；没有“按序打到底”“失配照打”“单步剔除”分支。
+**GREEN:** exact Continuation by default; any deployment drift clears old source and root-replans. No branches for playing through the plan, continuing despite mismatch, or dropping one individual step.
 
 **Commit:** `fix(exec): restore blueprint deployment and survival semantics`
 
 ---
 
-## Task 2：撤销本地有界 AUTO 与伪 Adopt/Freeze；只保留蓝本已有控制
+## Task 2: Remove local bounded AUTO and pseudo-Adopt/Freeze; retain only reference controls
 
 **Files:**
 - Modify: `src/main/java/io/github/youqing/sts1solver/verify/AutoPilot.java`
@@ -71,21 +72,21 @@
 - Modify/remove tests: `src/test/java/io/github/youqing/sts1solver/verify/RoutePreviewTest.java`
 - Reference: `reference/sts2-combatsolver/src/Runtime/SolverController.cs:128-158`
 - Reference: `reference/sts2-combatsolver/src/Runtime/SolverProgress.cs`
-- Reference: `reference/sts2-combatsolver/src/UI/SolverOverlay.cs`（Adopt/Freeze 按钮与 tooltip）
+- Reference: `reference/sts2-combatsolver/src/UI/SolverOverlay.cs` (Adopt/Freeze buttons and tooltips)
 
-**要求：**
-1. 删除“点 Tn = 自动打到 Tn 末”本地机制及 `BoundedAutoTarget`，不得继续以“用户此前批准”为豁免。
-2. 不得再把 `AdoptRoute` 写成 `RouteFrozen`。若本轮不能完整复刻蓝本 search takeover，则两者都登记未做，不实现伪按钮。
-3. 若实现 `RouteFrozen`，必须完整满足：默认 false；仅在非搜索/非部署且有 retained route 时可设；设 true 会 `FullAutoEnabled=false`、取消 deferred search；冻结时失配路线只供参考，不自动照打；Manual search 解冻。
-4. 删除冻结模式下“仍逐回合 stamp 诊断”的本地增强；蓝本冻结逻辑不做的，不自创。
+**Requirements:**
+1. Remove click-Tn-to-play-automatically-through-the-end-of-Tn and `BoundedAutoTarget`. Previous user approval is not an exemption.
+2. Do not conflate `AdoptRoute` with `RouteFrozen`. If complete reference search takeover is not feasible this iteration, record both as unimplemented rather than implementing imitation buttons.
+3. If implementing `RouteFrozen`, fully satisfy: default false; may be enabled only when neither searching nor deploying and a retained route exists; setting true sets `FullAutoEnabled=false` and cancels deferred search; while frozen, mismatched plans are reference only rather than being executed automatically; Manual search unfreezes.
+4. Remove local enhancement that still performs turn-by-turn stamp diagnostics while frozen. Do not invent behavior absent from reference freeze logic.
 
-**RED/GREEN：** 默认无冻结；不存在 bounded target；Adopt 与 Freeze 状态独立；若未完整实现，则无对应控制路径而非半成品。
+**RED/GREEN:** no default freeze, no bounded target, independent Adopt and Freeze states. If not fully implemented, corresponding control paths must be absent rather than partial implementations.
 
 **Commit:** `fix(ui): remove non-blueprint route control modes`
 
 ---
 
-## Task 3：Continuation 改为蓝本回放捕获与双侧重一化
+## Task 3: Reference replay capture and separate normalization paths for Continuation
 
 **Files:**
 - Modify: `src/main/java/io/github/youqing/sts1solver/search/ContinuationStamp.java`
@@ -99,7 +100,7 @@
 - Blueprint: `reference/sts2-combatsolver/src/Search/CombatBeamSolver.Terminal.cs:337-390`
 - Blueprint: `reference/sts2-combatsolver/src/Search/CombatPlan.cs:1696-1861`
 
-**RED 合同：**
+**RED contracts:**
 ```java
 @Test public void handOrderMattersExactlyLikeDrawDiscardAndExhaust();
 @Test public void liveAndPredictedCaptureHaveSeparateNormalizationPaths();
@@ -109,18 +110,18 @@
 @Test public void reusedResultKeepsBestNodeAndFiltersCurrentTurnActions();
 ```
 
-**实现：**
-1. `CaptureLive` 与 `CapturePredicted` 分开；共享低级 append helper 可以，但不能再用一个 `from(SimState)` 代替两侧归一化。
-2. hand/draw/discard/exhaust 全部按列表原顺序；删除 `sortedByFullKey` 和手牌无序多重集测试。
-3. `PrepareContinuationCapture(best)` 只选稳定边界；随后回放最终路线，在预期 action/turn 调 `CapturePredicted`。边界缺一个就显式失败。
-4. 续用按蓝本 `SolverResult.TryCreateContinuation`：保留原 best route，按 `StartTurnNumber` 过滤本回合动作、切 forecast，只留更晚 continuation。不得只返回一个本地 lookup 后另造执行语义。
-5. 不删字段提高命中率；命中低继续修影子。
+**Implementation:**
+1. Separate `CaptureLive` and `CapturePredicted`. Low-level append helpers may be shared, but do not replace both normalization paths with one `from(SimState)`.
+2. Preserve original list order for hand/draw/discard/exhaust. Remove `sortedByFullKey` and tests treating the hand as an unordered multiset.
+3. `PrepareContinuationCapture(best)` selects settled boundaries only. Replay final plan and invoke `CapturePredicted` at expected action/turn; fail explicitly if even one boundary is missing.
+4. Reuse follows reference `SolverResult.TryCreateContinuation`: preserve original best route, filter current-turn actions using `StartTurnNumber`, trim forecast, and retain only later continuation entries. Do not return merely a local lookup and then invent execution semantics.
+5. Do not delete fields to raise hit rate; repair the shadow if hits remain low.
 
 **Commit:** `fix(search): replay final route for exact continuations`
 
 ---
 
-## Task 4：药水策略恢复蓝本组合、持久化与失败语义
+## Task 4: Restore reference potion-strategy composition, persistence, and failure semantics
 
 **Files:**
 - Modify: `src/main/java/io/github/youqing/sts1solver/search/PotionStrategySnapshot.java`
@@ -135,7 +136,7 @@
 - Test: `src/test/java/io/github/youqing/sts1solver/config/SolverConfigPotionStrategyTest.java`
 - Test: `src/test/java/io/github/youqing/sts1solver/verify/PotionPolicyRevisionTest.java`
 
-**RED 合同：**
+**RED contracts:**
 ```java
 @Test public void globalDisabledStillAllowsExplicitForceDirective();
 @Test public void globalDisabledDisablesOnlyUnregisteredSlotsByDefault();
@@ -147,43 +148,43 @@
 @Test public void unsatisfiedPolicyThrowsDedicatedExceptionInsteadOfPinnedRescueOrNull();
 ```
 
-**实现：**
-1. `AllowsExplicitUse` 逐行对应蓝本：显式 override 优先；Force 不被全局 Disabled 压掉；`forceAllDisabled` 与 forced-only baseline 分开。
-2. 全局 policy 不序列化；旧配置里已写入的全局档位不得继续当作蓝本持久化合同。每槽 `(slot,potionId,directive)` 保留。
-3. 删除 `policyRevision` 字段、请求/结果代际与相关测试，改走蓝本策略修改链：校验 slot+ID、部署中拒绝、保存、清 ContinuationSource/PendingBaseline、自动计算开启才 `SearchReason.Manual`。
-4. 在统一候选池过滤最终资格；无合格候选用专用 `PotionPolicyUnsatisfiedException` 及蓝本原因文本。删除自造“钉住这瓶补搜”通道。
-5. 保留蓝本已有的 forced-use 精确 slot+ID 校验和四预设；不要把正确部分一起回退。
+**Implementation:**
+1. `AllowsExplicitUse` matches the reference line by line: explicit override takes precedence; global Disabled does not suppress Force; separate `forceAllDisabled` from the forced-only baseline.
+2. Do not serialize global policy. Previously persisted global modes are not a reference persistence contract. Retain per-slot `(slot,potionId,directive)`.
+3. Remove `policyRevision`, request/result generations, and associated tests. Use the reference strategy-change chain: validate slot+ID, reject during deployment, save, clear ContinuationSource/PendingBaseline, and start `SearchReason.Manual` only if automatic calculation is enabled.
+4. Filter final eligibility in a unified candidate pool. If none qualify, use dedicated `PotionPolicyUnsatisfiedException` with reference reason text. Remove invented supplementary forced-potion search.
+5. Retain the reference's exact forced-use slot+ID validation and four presets; do not revert correct components together with local inventions.
 
 **Commit:** `fix(search): match blueprint potion policy composition`
 
 ---
 
-## Task 5：全量来源审计，清除“蓝本没有但默认保留”的残留
+## Task 5: Complete source audit and remove remaining behaviors absent from the reference but retained by default
 
 **Files:**
 - Modify: `docs/research/blueprint-parity.md`
 - Modify: `docs/handoff-prompt.md`
-- Modify: `记录.txt`
-- Audit: `src/main/java/**`、`src/test/java/**`
+- Modify: `engineering-notes.txt`
+- Audit: `src/main/java/**`, `src/test/java/**`
 
-逐条搜索并处置：
-- `ADOPT_ROUTE_TO_THE_END`、`ROUTE_FROZEN`、`adopt mode`、`retry/drop`
-- `applyNoSurvivingRouteStop`、`no_surviving_route`
-- `BoundedAutoTarget`、`AUTO → Tn`
-- `sortedByFullKey`、`handIsAnUnorderedMultiset`
-- `policyRevision`、`KEY_POTION_STRATEGY` 中全局 policy
-- “最小等价”“本地扩展”“项目自定义”“用户规则”“UI 适配”
+Search and address every item:
+- `ADOPT_ROUTE_TO_THE_END`, `ROUTE_FROZEN`, `adopt mode`, `retry/drop`
+- `applyNoSurvivingRouteStop`, `no_surviving_route`
+- `BoundedAutoTarget`, `AUTO → Tn`
+- `sortedByFullKey`, `handIsAnUnorderedMultiset`
+- `policyRevision`, global policy in `KEY_POTION_STRATEGY`
+- Minimal equivalence, local extensions, project customization, user rules, UI adaptation
 
-每个行为只能归为：
-1. **蓝本已有**：给精确 file:line 与合同测试；
-2. **STS1 原版行为补正**：给 `javap` 证据，不冒充 CombatSolver parity；
-3. **蓝本没有**：移除；不得默认保留。
+Classify each behavior into only one of:
+1. **Present in the reference:** provide precise file:line and a contract test;
+2. **Original STS1 behavior correction:** provide `javap` evidence; do not mislabel it as CombatSolver parity;
+3. **Absent from the reference:** remove, without retaining by default.
 
 **Commit:** `docs: enforce source-backed blueprint parity`
 
 ---
 
-## Task 6：验证与真机验收
+## Task 6: Verification and live-game acceptance
 
 ```bash
 ./gradlew test --offline
@@ -191,13 +192,13 @@
 git diff --check
 ```
 
-真机至少验证：
-1. 默认无 `ROUTE_FROZEN`；新回合精确命中则 `SEARCH_REUSED`，miss 则按蓝本归因重算。
-2. 单步不可用/药水槽漂移不会剔一步照打，必须 root replan。
-3. 仅“所有路线都不生还”不会触发自创禁打；DeathTurn 与 LiveRisk 仍分别按蓝本停手。
-4. 手牌顺序变化会使 stamp 不同；最终回放缺边界会显式失败。
-5. 全局 Disabled + 单槽 Force 能且只能使用强制药；重启后全局回 Smart、每槽覆盖保留。
-6. 修改策略后旧 continuation 被清；AUTO off 不启动新搜索；执行中拒绝修改。
-7. 没有点 Tn、本地默认冻结、单步剔除等残留 UI/日志。
+Validate at least these live-game behaviors:
+1. No default `ROUTE_FROZEN`; new turn with exact hit reports `SEARCH_REUSED`; miss replans with reference attribution.
+2. An unavailable step/potion slot drift must trigger root replan, rather than dropping one step and continuing.
+3. All routes failing to survive alone does not trigger an invented deployment ban; DeathTurn and LiveRisk still stop independently according to the reference.
+4. Hand-order changes alter the stamp; missing boundary during final replay fails explicitly.
+5. Global Disabled + per-slot Force may and may only use the forced potion. After restart, global returns to Smart and per-slot overrides remain.
+6. A strategy change clears old continuation. AUTO off does not start a new search, and changes are rejected during execution.
+7. No UI/log remnants of clicking Tn, local default freezing, or single-step dropping.
 
-未运行的真机项写未验证。最终报告列 `纠偏项 | commit | 蓝本证据 | 自动化 | 真机 | 状态`，不得只写测试全绿。
+Record unrun live-game cases as unverified. The final report lists `Correction | Commit | Reference evidence | Automation | Live game | Status`, not merely passing tests.

@@ -1,36 +1,36 @@
 package io.github.youqing.sts1solver.search;
 
 /**
- * 这一条候选路线**为什么停在这里**（蓝本 {@code Search/SearchBoundaryReason}，{@code CombatPlan.cs:51-65}）。
+ * Reason a candidate route terminates here (reference {@code Search/SearchBoundaryReason}, {@code CombatPlan.cs:51-65}).
  *
- * <p>为什么要有它：最终排序的第 13 键是 {@code PolicyBoundaryRank(features.BoundaryReason)}，
- * 也就是「这条路线是算完了、还是被预算/未知效果截断的」。用整趟搜索唯一的
- * {@code lastStopReason} 去冒充它，会让**所有**候选共享同一个排名，这一键等于不存在。
+ * <p>Required because final ordering key 13 is {@code PolicyBoundaryRank(features.BoundaryReason)},
+ * which distinguishes completed routes from those truncated by budget or unknown effects. Substituting the search-wide
+ * {@code lastStopReason} gives all candidates the same rank and makes this key meaningless.
  *
- * <p>枚举顺序不影响排序：排名由 {@link FinalPlanOrdering#policyBoundaryRank} 显式给出，
- * 且蓝本对 {@link #DYNAMIC_RESOLUTION} / {@link #MEMORY_NO_PROGRESS} 是**抛异常**而不是给档位。
+ * <p>Enum order does not affect ordering: rank is explicitly assigned by {@link FinalPlanOrdering#policyBoundaryRank},
+ * and the reference throws for {@link #DYNAMIC_RESOLUTION} / {@link #MEMORY_NO_PROGRESS} rather than assigning a rank.
  */
 public enum SearchBoundaryReason {
-    /** 正常收敛（打完了 / 走到终局）。 */
+    /** Normal convergence (finished / reached terminal state). */
     NONE,
-    /** 抽牌堆空了要洗牌，这条世界线在这里断开。 */
+    /** Draw pile is empty and requires shuffling; the trajectory stops here. */
     SHUFFLE,
-    /** 没有能出的牌。 */
+    /** No playable cards. */
     NO_CARDS,
-    /** 遇到镜像不支持的效果。 */
+    /** Encountered an unmirrored effect. */
     UNSUPPORTED_EFFECT,
-    /** 需要额外上下文才能结算的延迟效果（蓝本 {@code DynamicResolution}）。 */
+    /** Deferred effect requiring additional context to resolve (reference {@code DynamicResolution}). */
     DYNAMIC_RESOLUTION,
-    /** 停在「等玩家选牌」上。 */
+    /** Waiting for player card selection. */
     PENDING_CHOICE,
-    /** 事件层面失败（蓝本 {@code EventDefeat}）。 */
+    /** Event-level defeat (reference {@code EventDefeat}). */
     EVENT_DEFEAT,
-    /** 回合层上限。 */
+    /** Turn-layer limit. */
     TURN_LIMIT,
-    /** 节点上限。 */
+    /** Node limit. */
     NODE_LIMIT,
-    /** 时间预算。 */
+    /** Time budget. */
     TIME_LIMIT,
-    /** 回收连续无进展（蓝本 {@code MemoryNoProgress}）。 */
+    /** Repeated memory reclamation without progress (reference {@code MemoryNoProgress}). */
     MEMORY_NO_PROGRESS
 }

@@ -9,19 +9,19 @@ public final class CardMirror {
 
     public final String key;
     public final List<Effect> effects;
-    /** 这张牌是否需要指定某个怪物（单目标攻击/减益）。搜索据此决定展开多少个目标。 */
+    /** Whether this card requires an enemy target (single-target attack/debuff). Search uses this to determine target branching. */
     public final boolean targeted;
-    /** 是否需要从手牌里挑一张（军备/战吼/烧牌契约）。 */
+    /** Whether to select one card from hand (Armaments/Warcry/Burning Pact). */
     public final boolean needsChoice;
-    /** 打出后进消耗堆（虹吸 / 威吓 / 冲击波 / 铜墙铁壁 / 恶魔之火 …）。 */
+    /** Exhaust after play (Siphon / Intimidate / Shockwave / Impervious / Fiend Fire, etc.). */
     public final boolean exhaustsOnPlay;
 
-    /** 选牌时从哪个牌堆里挑（手牌 / 弃牌堆 / 消耗堆）。 */
+    /** Source pile for selection (hand / discard / exhaust). */
     public final ChoicePile choicePile;
-    /** 费用随战斗进程变化（浴血奋战：每次损血降 1 费）。 */
+    /** Cost changes during combat (Blood for Blood: reduce cost by 1 on each HP-loss event). */
     public final boolean costDropsWithHpLoss;
 
-    /** 选牌来源。 */
+    /** Card-selection source. */
     public enum ChoicePile {
         HAND, DISCARD, EXHAUST
     }

@@ -1,0 +1,270 @@
+STS1 CombatSolver engineering lessons and records
+Updated: 2026-11-01 (strict reference-parity correction)
+
+Latest overriding rule: do not invent behavior. Reproduce the reference implementation exactly; if the reference lacks a feature, do not implement it.
+The previous policy of retaining project-specific customization, local extensions, user rules, or UI adaptations is superseded. Where older lessons in this document conflict with the reference, follow
+`docs/plans/2026-11-01-strict-blueprint-parity.md`. The relevant entries have been corrected in place.
+
+I. Collaboration and execution
+
+1. Within an established objective, do not request approval for every action. Complete coding, testing, diagnosis, building, installation, live-game validation, and local commits independently, then briefly report changes, evidence, risks, and rollback options. Ask only about incompatible product-semantic trade-offs, irreversible or external actions, or necessary exceptions to strict rules. Requesting approval is not progress.
+2. Independent execution does not lower the evidence standard. Investigating and editing can proceed together, but a reasonable inference must not be described as a resolved root cause, nor passing tests as completed live-game validation.
+3. A plan is a starting point for implementation, not a constraint on investigation and repair. If an assumption proves incorrect, verify the facts first, revise the plan, and record the deviation. Do not preserve known defects merely to follow a plan exactly.
+4. Do not push independently or reduce search budgets, width, depth, or mechanisms to save time. The project is evaluated by the quality of play, not by a lower millisecond count.
+
+II. Reference parity and scope
+
+5. Every claim that the reference implements a behavior must point to actual source code. If no implementation exists, say so; do not invent evidence such as ApplyRoute based on a method name or impression.
+6. The reference's three StrategyPanel components are controllers that change search behavior. The read-only area adapts the display of current STS1 state only and is not evidence of controller parity.
+7. AdoptRoute, ApplyCurrentTurn, and RouteFrozen are distinct concepts. The reference deploys the current turn and may reuse future turns on an exact continuation hit. It cannot be described generically as freezing the entire plan or always searching from scratch each turn.
+8. Features absent from the reference are no longer retained with a label; omit or remove them. For example, clicking a plan line to AUTO through the target turn is not reference parity and is removed under the latest rule.
+
+III. Tests, live-game validation, and root-cause resolution
+
+9. Unit tests, builds, and live-game validation are different evidence layers. Passing all 547 tests establishes only the behavior covered by automation, not correct UI clicks, live turn progression, or native trigger chains.
+10. Organize repair reports around four categories: verified facts, current hypotheses, implemented changes, and missing validation. Candidate fixes remain candidates until validated in the live game.
+11. Probe conclusions must not exceed observed behavior. If endTurn() has not started while a queue is nonempty, this does not mean it will never start. After the probe observes the entry point starting, the assertion that it never starts is no longer a viable root cause.
+12. Retain temporary diagnostic probes only until the issue is resolved. Remove or explicitly disable them when validation ends to keep high-frequency logs and permanent diagnostics out of the execution path.
+
+IV. UI and execution architecture
+
+13. Separate the complete plan preview from the execution queue. RoutePreview stores all steps, absolute turn numbers, and END_TURN boundaries. ArrayDeque<RouteStep> only consumes the next action. Otherwise turn numbers in future rounds are renumbered after each card play.
+14. Layout, drawing, and click hit-testing should share a single cached row list, avoiding visible but unclickable elements. Do not invent click behavior absent from the reference.
+15. [Old bounded-AUTO rule superseded] The reference has no click-Tn-to-play-through-turn-end behavior; BoundedAutoTarget must not remain.
+16. Implement the plan lifecycle only according to the reference's retained route, continuation, and frozen semantics. Do not invent stop targets or freeze modes.
+17. Rendering reads the cache only, without calling SimState.capture() in the render path. Capture occurs on the main thread at a turn boundary or after actions settle; live-game objects must never enter a background search thread.
+18. Do not show passive potions with an active potion HP-use threshold, or display an empty PotionSlot as a real potion. The UI shows only accessible data and never fabricates internal search telemetry.
+
+V. Native end-turn call chain
+
+19. AUTO setting only player.endTurnQueued is not equivalent to manually activating EndTurnButton.disable(true). The latter also performs native steps such as NewQueueCardAction and releaseCard(), making disable(true) a reasonable candidate fix.
+20. End-turn relic, Power, and hand effects are collected in GameActionManager.callEndOfTurnActions(), whose invocation relates to the sentinel card == null entry in cardQueue. Do not replace the full native path with actionManager.endTurn(); doing so skips player-side flow and the enemy phase.
+21. At this point in the record, the disable(true) candidate had not been fully validated in the live game. Burn, Plated Armor, Metallicize, Orichalcum, and the enemy phase still require individual verification. Do not mark them fixed prematurely.
+
+VI. Search and mirror debugging order
+
+22. Fix the acceptance-data pipeline before adjusting search strategy. If a differential comparison reports previous still pending, the previous comparison may contaminate later mismatches. Resolve the comparison-queue backlog before judging search quality from the data.
+23. A budget of 500,000 nodes with only 0%-10% used indicates the bottleneck is not budget size. Investigate premature open-set exhaustion: pruning, deduplication/transposition tables, expansion count per action, and turn-layer horizon, rather than blindly increasing the budget.
+24. A power that stays scheduled in future turns while the solver replans every turn may never be played. Analyze the Feel No Pain case alongside shallow search rather than adding a single-card special case.
+25. Small data-cleanliness repairs should use TDD directly: add Lantern, NeowsBlessing, and Pear to the Coverage allowlist; map empty PotionSlot to null in SimState.capture(); read upgraded state when resolving Burn+ and Decay+ at turn end rather than hardcoding base constants.
+26. Verify game semantics using javap and the original localization. Check upgraded values in upgrade()/UPGRADE_DESCRIPTION instead of recalling them from memory, likewise card IDs, Power IDs, and potion IDs.
+
+VII. Commits and handoff
+
+27. Commit each logical change separately so it can be reverted independently. Update documentation to reflect actual evidence. Items without completed live-game acceptance must remain incomplete.
+28. Handoff records the current HEAD, actual test counts, live-game coverage, unresolved risks, and next steps. Long-term notes retain stable rules only; consult docs/handoff-prompt.md for current progress.
+
+VIII. Cross-turn continuation implementation lessons (2026-11-01)
+
+29. An exact state stamp must not use a hash or reuse fingerprint() for pruning. The reference has separate CaptureLive and CapturePredicted normalization paths. They may share low-level append helpers but must not be replaced by an invented single from() semantic path.
+30. Expand the stamp as individual field-path=value entries so mismatch diagnostics identify specific pile indexes, monster subfields, and RNG subfields. Merely reporting that the piles differ conveys no useful diagnosis.
+31. [Correction of older rule] The reference encodes hand/draw/discard/exhaust in original list order. Do not sort the hand into an unordered multiset. Power ordering also follows the reference append path; do not independently reorder it.
+32. Use the final best result only to select stable boundaries, then replay the final plan as the reference does and invoke CapturePredicted at the expected action/turn. Do not use states already present in the node chain, or select boundaries from older pre-postprocessing candidates.
+33. Boundary eligibility requires all four conditions: END_TURN crosses a turn, player survives, not all enemies are defeated, and subsequent actions actually exist. Never cache terminal, death, or victory boundaries at the end, or else a completed fight can appear eligible for continuation.
+34. On a hit, retain the full preview including past turns and trim only the execution queue. Trimming one position incorrectly would execute the preceding turn's END_TURN a second time.
+35. Categorize misses into four causes; manual divergence takes precedence over state mismatch. Manually playing a card necessarily also causes a state mismatch; reporting state_mismatch would send debugging in the wrong direction.
+36. Determine whether input is manual by checking whether the observed played card is the same object just queued. This captures manually clicked cards and cards played automatically by a relic/potion. The latter may be classified as manual_divergence, which is acceptable because both require a new search.
+37. [Old bounded-AUTO rule superseded] Continuation obeys only the reference's AutoTurnStart exact verification and deployment state machine. Do not add local targetTurn or freeze diagnostics.
+38. The likely continuation pitfall is including poorly predicted fields in the stamp, such as unmirrored enemy intent, summoned enemies' displayed damage, or a one-time relic counter. If the live game repeatedly reports state_mismatch, use first_difference to repair the model. Deleting fields to improve hit rates means abandoning verification.
+
+IX. Potion strategy (D5) implementation lessons
+
+39. Strategy must take effect both at the lowest expansion gate and during final-answer verification. Scoring at the end alone lets fallback channels (novelty/portfolio/supplementary search) recover prohibited potion plans. Gating only during expansion makes Force impossible to satisfy.
+40. Force is a hard constraint, not a score bonus. The reference filters eligible plans in the unified candidate pool and throws PotionPolicyUnsatisfiedException if none qualifies. Do not invent a forced-potion extra search that returns null.
+41. Persisted keys must be (slot, potionId). Drinking one of two identical potions in a different slot does not fulfill Force. Smart removes an override rather than storing SMART, avoiding stale slot behavior after a potion changes.
+42. Persistence follows the reference: global PotionPolicy is JsonIgnore, each new configuration defaults to Smart, and only per-slot directives persist. Invalid configuration is explicitly reported as in the reference, rather than silently resetting all settings to Smart.
+43. [Local policyRevision removed] Follow the reference for strategy changes: verify slot+ID, reject during deployment, save, clear ContinuationSource/PendingBaseline, and trigger Manual re-search only when automatic calculation is enabled. Do not invent another generation protocol.
+44. A search lasts several seconds, so changing strategy mid-search would conflict with already-queued actions. Reject modifications during automatic deployment/execution in the controller itself, not merely by graying out UI controls.
+45. Potion execution requires an exact (slot, potionId) match. If unmatched, invalidate the plan. Matching names alone may drink from the wrong slot, producing particularly confusing reports.
+46. Under the current cost formula, Smart rarely uses potions in ordinary combat (reject if it cannot save 9 HP). This is reference behavior, not a bug. To permit suitable potion use, change the global directive instead of quietly loosening the formula.
+47. Global Disabled sets only the default directive for unregistered slots. Explicit Force can still be expanded and participate in final eligibility evaluation. Do not invent a rule that global Disabled overrides Force (reference PotionStrategySnapshot.cs:66-87).
+
+X. 2026-11-01 evening corrections (Tasks 1-4 completed)
+
+48. Task 1 (`44e8ae6`): remove ADOPT_ROUTE_TO_THE_END / keepRouteAcrossTurns. Turn transitions accept only exact Continuation;
+    otherwise clear the queue and replan from root. If an individual step is unavailable, use DEPLOY_REPLAN (clear queue + root re-search), not step removal. Remove the no-surviving-route prohibition
+    (Survives is only an ordering key). Preserve the reference DeathTurn / LiveRisk gates unchanged.
+49. Task 2 (`ff2e6ee`): remove BoundedAutoTarget and click-Tn-to-play-through-Tn behavior. Restore plan lines to read-only text
+    (reference MouseFilter=Ignore). autoLabel is reduced to AUTO ON/OFF. AdoptRoute and RouteFrozen are recorded as unimplemented.
+    NoLocalRouteControlTest uses reflection to prevent these local entry points from returning.
+50. Task 3 (`8c429ac`): split ContinuationStamp into captureLive/capturePredicted, preserving order in all four piles (including hand).
+    Upgrade VERSION to v2. ContinuationPlan now selects boundaries first then captures them via replay observe; missing, overshot, and terminal boundaries throw.
+    BeamSolver replays the final plan from root via replayPrefixAction, then captures boundaries. Two unsupported criteria are recorded:
+    BoundaryReason enum, HasPendingChoice/TerminalStamp (our selection uses inline choiceIndex).
+51. Task 4 (`652ae13`): AllowsExplicitUse follows the reference line-by-line (forceAllDisabled -> forced baseline -> explicit directive -> mode).
+    Global mode is not persisted (old policy= lines are ignored and a problem logged). Remove policyRevision; use save -> clear ContinuationSource ->
+    conditional Manual re-search (AsyncSearch uses the search generation for CancelSearch). An unsatisfiable strategy throws PotionPolicyUnsatisfiedException.
+    The potion-gate baseline now uses ForForcedBaseline.
+52. Only three adaptations remain, all documented in blueprint-parity.md: (1) adaptive plan-row count (display substitute, because our panel has no scrollbar);
+    (2) DEPLOY_DRIFT_LIMIT protects the failure path against a replan -> same step -> replan loop; (3) stuck/no-progress gate (same purpose).
+    None contributes to decisions or counts as parity evidence.
+53. Lesson: 5 of the 8 test changes in this iteration reversed old tests that had locked in invented behavior. Rewrite such tests as reference-backed reverse contracts
+    (e.g. globalDisabledBeatsForceOverride -> globalDisabledStillAllowsExplicitForceDirective)
+    instead of deleting them. Deleting the tests would leave no protection against reintroducing the behavior.
+54. Live-game validation remains at zero items: the new JAR was not installed and the game was not run. Continuation hit rate and deployment behavior require live revalidation.
+    Passing 679 automated tests establishes internal consistency, not the accuracy of the shadow.
+
+XI. Gold-stealing enemies (Looter/Mugger), appended 2026-11-01
+
+55. Original semantics, verified by javap rather than memory: `Looter.usePreBattleAction` applies `ThieveryPower(goldAmt)`.
+    The third argument of `DamageAction(player, info, goldAmt)` in `MUG(1)/LUNGE(4)` (Mugger uses MUG/BIGSWIPE) is the stolen gold.
+    `DamageAction.stealGold` runs before damage resolution, so Block does not prevent theft. Amount is 15 (20 from A17).
+    On death, `die()` returns the gold to rewards via `addStolenGoldToRewards(stolenGold)`. Escaping with a smoke bomb does not return it.
+56. Shadow implementation: `SimMonster.stolenGold` (zero on death, retain on escape) + `SimState.outstandingStolenGold()`.
+    Live capture reads private field `stolenGold` via reflection, as for `InvinciblePower.maxAmt`.
+57. Ordering: `FinalPlanOrdering.cs:253-256` places `OutstandingStolenResource` **before StrategicHpDeficit**.
+    Hence a route that loses 8 more HP but recovers stolen gold must beat a zero-HP-loss route that allows the thief to escape. This follows the user's desired behavior, not an added weight.
+58. Do not model the inherent value of gold (`Score` contains no gold). The reference does not include gold in the base score either; it is a separate ordering key.
+    Changing the base score would be invented behavior.
+59. Gaps: `SolverTheftPolicy.LetEscape` UI switch remains unimplemented (default PreserveResources matches the reference).
+    The optimistic lower bound of `MinimumOutstandingStolenResource` (gold held by a living thief can still be recovered) remains unimplemented.
+
+XII. 2026-11-01 20:56 live-game death analysis (multi-hit attack treated as a single hit)
+
+60. Incident, reproducible from logs + snapshots: Gremlin Leader fight, player 1 HP and 34 Block, leader intent displayed 10.
+    The shadow judged 10 < 34 as safe, ended the turn, but the actual attack was **3 hits x 10** (javap: `STAB_DMG=6` / `STAB_AMT=3`;
+    `takeTurn` queues 3 `DamageAction` instances), plus 5 from a small gremlin, killing the player.
+61. Root cause: `AbstractMonster.getIntentDmg()` returns only `intentDmg` = `damage.get(0).output`, i.e. damage per hit.
+    The shadow (`CombatFlow` 4.6) consistently represents total damage as `perHit × hits`.
+    Only live capture treated a single hit as the total, underestimating decisions based on live state by a factor of N.
+62. Fix: `SimState.capture()` converts to total damage with `totalIntent(getIntentDmg(), damageBase)`.
+    Infer multiple hits from the `damage` list only when all entries have the same base damage (GremlinLeader 3×6: yes; Mugger 10/12: no).
+    This capture-side approximation is biased toward overestimating incoming damage (more likely to stop).
+    The exact hit count is known only to the state machine, which consumes aiRng and therefore cannot be called during capture.
+63. Lesson: whenever live and simulated sides read the same field, first confirm that the conventions are identical (total damage versus per-hit damage).
+    Such a mismatch produces no exception; it silently kills the AI against multi-hit enemies.
+64. Still unresolved, exposed in the same fight: `Headbutt` retrieval followed by `discard[4]: Flame Barrier+ vs Headbutt`.
+    The shadow and live discard-pile orders differ, so index-based selection retrieves the wrong card, causing `DEPLOY_REPLAN`.
+    Also, `SEARCH_REUSE_MISS reason=state_mismatch first_difference=block` each turn (constant +9)
+    suggests a systematic difference in Block carryover (Calipers).
+
+XIII. 2026-11-01 second evening live-game iteration (20:28 -> 22:45)
+
+65. All 8 bugs in this iteration were exposed by live-game logs + turn-*.json; none was detected by the 696 passing automated tests.
+    Remember: green tests establish consistency of our own conventions, not equality of the shadow and live game.
+66. Multi-hit attacks: `getIntentDmg()` is per-hit. Whenever live capture reads a number and simulation computes a number, confirm matching units/conventions first;
+    otherwise the error is silent (the previous death with 1 HP and 34 Block).
+67. Enemies with special death phases, such as Awakened One, can have blood=0 while half-dead without being corpses.
+    The execution layer's `firstAliveMonster()==null` causes the AI to wait, but the enemy phase needs to finish before progression, producing deadlock.
+    For any boss with a special death flow, ask whether the field still contains a live enemy and what happens if it does not.
+68. When combat resets turn (Awakened One phase two -> turn=1), the card-dealing animation may not have completed and hand=0 is a false empty hand.
+    Ending the turn immediately would waste a whole turn. Check whether an action has occurred this turn and whether cards remain in piles.
+69. Never implement a risk gate as a first-order subtraction, HP - (incoming damage - Block). It misses death exemptions, multi-hit attacks, Vulnerable, and end-turn powers.
+    Running `CombatFlow.endTurn` directly matches the reference and avoids this problem.
+70. Form changes and summons implemented inside damage() must be attached to all damage entry points (`hitAndReturnDealt`).
+    Attaching only to `hit()` is bypassed by AoE, Thorns, or Poison, leading to false victory and search finishing in 0.4 seconds.
+71. User selected option A at 22:41: do not add a return-control-if-no-surviving-route gate (absent from the reference).
+    Next focus is winning with minimal HP loss and maximal reward, adding all FinalPlanOrdering keys one by one rather than choosing a subset.
+72. Audit final ordering line by line in the source: `FinalPlanOrdering.cs:253-271` contains 1 OrderBy + 17 ThenBy
+    = **18 keys**, not the 17 previously stated in handoff. PotionStrategicCost participates only in eligibility/other comparators.
+    The separate final key is OptionalPotionCount. Do not carry the old shorthand into comments or plans.
+73. Final selection is not adding several if statements to better(). FinalPlanOrdering, interim, and Beam retention are distinct comparators.
+    Collect complete completed+frontier candidates, apply eligibility, then run the 18 keys. Retaining only bestTerminal loses genuinely better trajectories.
+    Choosing one path and repairing it afterward also allows novelty or supplementary search to recover rejected plans.
+74. Use event ledgers for gains and HP expenditure. Feed/Hand of Greed/Anger are counted at the point their effects succeed.
+    StrategicSold uses the minimum reachable HP loss in the same group and combat committed, not deductions from total HP loss or final gold/max HP.
+    Retain the root ledger on cross-turn re-search, isolate copy/fork, and reset new combat. Report snapshot projections separately from actual live-game gains.
+
+XIV. 2026-11-02 plan quality (18-key FinalPlanOrdering)
+
+72. Reference final ordering has **18 keys** (1 OrderBy + 17 ThenBy, `FinalPlanOrdering.cs:253-271`), not 17.
+    `PotionStrategicCost` is not an independent key; `OptionalPotionCount` is. Handoff previously misstated both.
+73. Selecting one route, then potentially replacing it at the potion gate and verifying it again, is a structural problem rather than a parameter problem.
+    Eligibility and ordering must occur together (`FinalPlanOrdering.select`); otherwise the second path never sees the complete pool.
+    After the change, remove `gatePotionSpending`/`verifyPotionStrategy`; `potionFreeBaselineOf` only produces the baseline.
+74. Although `lastFinalPool` is named the complete pool, it actually contained only bestTerminal+frontier+best; the runner-up, even if better, could never be selected.
+    Wherever a name promises a scope, test its actual size.
+75. Adding only final keys is insufficient. Growth/resources also need a place in the **Beam base score**, or routes with growth but lower immediate gains
+    are pruned before final selection (reference `SolverWeights.cs:46-49` serves this purpose).
+76. `NoCards` / `Shuffle` have only 3 references in the entire reference repository: the enum, ranking table, and overlay text; there are **no assignment sites**.
+    A `NO_CARDS` boundary annotation had been added to STS1, but it was invented and has been removed. Before implementing a feature, grep for writers of the field.
+77. Explain A/B differences at candidate-set level: `A2F33T2` loses 10 HP. Sorting 1744 candidates by the 18 keys,
+    the best `strategicHpDeficit` was 7; the former route was absent from the pool. This indicates different exploration order, not incorrect comparator selection.
+    Without this step, the conclusion that the numbers are worse is not useful.
+78. Probes must demonstrate repeatability. Two consecutive runs of the same code must be byte-identical (0 differences across 173 snapshots in this iteration).
+    Otherwise A/B differences may reflect timing jitter, invalidating the numbers.
+79. Old tests that lock in invented behavior should become reverse contracts (e.g. replace the old baseline assertion with a reference criterion).
+    Do not merely remove assertions; that leaves no guard against restoring the behavior.
+
+XV. 2026-11-02 first live-game iteration (12:29 -> 12:47)
+
+80. Results: three fights; the third, Corrupt Heart, won with started 41 -> 55 HP (net +14). Mismatch rate was 46% (16/35).
+    HP loss changed from 31 across the first two fights to a net gain in the third. A high mismatch rate does not necessarily mean poor play.
+    Mismatches trigger `DEPLOY_REPLAN` (clear plan + root re-search from live state), costing pauses and lost planning rather than misplays.
+81. Rates can mislead: one drift event contaminates every remaining comparison in the same turn, so 16 mismatches in 35 comparisons
+    may correspond to only 3-4 root causes. Judge quality by root causes rather than rate alone.
+82. Error in this iteration: two statistics unobservable on the live side (`cumulativeHpLost`/`recoveredPlayerHp`) were included in differential comparisons and the continuation stamp,
+    so any HP loss or recovery necessarily mismatched. Lesson: for each compared field, establish how both sides read it.
+    If the live side cannot read it, a constant 0 is not evidence.
+83. The `Invincible` cap was attached only to `hit()`, bypassed by multi-hit/AoE/per-card resolution, the same pattern as the earlier `maybeAwaken` issue.
+    If a mechanism exists at only one entry point, first identify the actual common side-effect point (`hitAndReturnDealt` for damage).
+84. `Dark Embrace` / `Feel No Pain` were written to the powers table with no reader: powers matched in differential comparison while card counts drifted.
+    Another case of set-but-inactive powers, exposed by hand/draw count differences.
+85. `Barricade` stores -1 (the default card magicNumber): for numeric powers, `> 0` cannot represent presence.
+    When changing values, identify all readers, or the behavior silently stops working (this nearly made Barricade stop retaining Block).
+86. Nearly implemented a duplicate feature: `Berserk` was thought unimplemented, but a new test showed one extra energy.
+    `PowerHooks` already handled it in `START_OF_TURN_POST_DRAW`. Grep readers before implementing; do not inspect only the sim layer.
+87. User selected B at 12:39: no robustness path rebuilding the shadow after mismatch (absent from reference).
+    The only next step is to improve mirror precision, especially 1-3 HP/Block differences at turn boundaries that determine `SEARCH_REUSED` hits.
+
+XVI. 2026-11-02 parallel mirror-fidelity audit and implementation design
+
+88. `actions=[]` does not mean the current action has finished: GameActionManager dequeues an action before executing it.
+    The differential settlement gate must also check `currentAction`, or a false mismatch is reported before the onAfterUseCard queue at the tail of UseCardAction settles.
+89. Unsettled samples must not be reported as true MISMATCH, increment mismatchSeq, or trigger DEPLOY_REPLAN, but forced cases must not be universally suppressed.
+    Withhold conclusions while unsettled; after settlement, report genuine differences normally.
+90. Playing a lethal card still executes monster `onAfterUseCard`. UseCardAction applies effects, then iterates powers without isDeadOrEscaped/hp filtering at this point.
+    Do not apply the ordinary end-of-frame death cleanup semantics here.
+91. Audit a relic/power along the original game's complete side-effect chain. Heavy Blade's Strength multiplier entry lacked PenNib;
+    a correct normal-attack entry does not establish correctness of the multiplier entry. PenNib application on the 9th and removal on the 10th already exist; do not fix them twice.
+92. General upgradeOf cannot merely toggle upgraded while preserving old numbers. CardExporter used original makeCopy()+upgrade()
+    to export 16 changed-cost and 34 changed-damage entries mechanically; reuse the table. SimCard.equals omitted baseDamage, so no reported mismatch is not evidence of equal states.
+93. Hand order is part of RNG semantics: at turn end, discard the entire hand one card at a time from the tail, so the same random index after shuffling refers to the same card.
+    Ordinary diff must no longer sort hand into an unordered multiset. ContinuationStamp preserving order does not establish that the diagnostic layer also does.
+94. Original Madness rerolls until a valid reduction succeeds if the sampled card cannot be reduced; an invented size cap can silently skip the reduction.
+    Brutality is another independent gap: START_OF_TURN_POST_DRAW draws amount and applies HP_LOSS amount, continuing to trigger damage hooks.
+95. Distinguish false count mismatches from genuine identity mismatches in action-queue ordering: Fiend Fire must finish the current batch of Exhaust before DarkEmbrace draws,
+    preventing newly drawn cards from contaminating the current batch's random pool. Effects that generate cards into the hand such as Power Through must honor the native 10-card hand cap, sending overflow to discard.
+96. Selection replay requires choicePile, post-play candidate index, occurrence among same-name cards, and confirmed identity.
+    Pre-play indexes for True Grit shift left or go out of bounds; do not lose Headbutt discard-pile selection. The cross-card flush baseline must be anchored before the next card's onPlayCard.
+97. Snapshots with missing fields cannot support continuation hit rates through default 0/false substitution. The old 151 pairs can only report incomplete_schema.
+    Build 124214's live baseline after 12:56 was SEARCH_REUSED=0/30; new pairs must be frozen by build/run and strictly read every v5 field.
+98. This iteration used multiple parallel root-cause audits, producing `2026-11-02-mirror-fidelity-design.md` and the matching Task 0-8 plan.
+    Stabilize observation and replay first, fix the model in parallel next, and validate live continuation hits last. During design, no Java changes, tests, or push occurred.
+99. A differential settlement gate must not force a verdict at expiration: `resolve(true)` wrote MISMATCH at timeout, raised mismatchSeq, and triggered DEPLOY_REPLAN,
+    even though multi-step actions such as Fiend Fire / BeatOfDeath may naturally take over 2 seconds. The correct behavior is to continue waiting while unsettled,
+    emit rate-limited `DIFF WAIT` only, without counting, writing baseline, or releasing isIdle; report a mismatch only if it remains after settlement.
+100. `actions=[]` does not mean the current action has completed. `GameActionManager.getNextAction()` removes it before execution;
+     `currentAction` remains nonempty during execution. Settlement must test that too; a fixed frame delay cannot substitute for it.
+101. Rupture is `wasHPLost` (dispatched by AbstractCreature.damage); all actual HP loss triggers it, not only HP-loss cards.
+     Putting it in Effects.loseHp misses HP loss from incoming attacks and Brutality.
+     The correct location is the common player HP-loss entry, hitPlayer.
+102. Player round-based debuffs (Vulnerable/Weakened/Frail) previously lacked atEndOfRound entirely, so 3 stacks of Vulnerable stayed at 3, systematically overestimating damage.
+     justApplied is a private boolean; use powerAux as a common carrier (write on the predicted side, read via reflection on capture).
+103. Whole-hand discard must begin at the tail: `DiscardAction` repeatedly calls `getTopCard()` (= group.get(size-1)).
+     Forward-order addAll changes the trajectory after reshuffling.
+104. Do not run Gradle concurrently while sharing `~/.sts1-combatsolver/build`. Concurrent writes to test-results can cause another process to throw
+     `NoSuchFileException: in-progress-results-generic.bin` / `EOFException`, appearing to be a test failure when the build directory is actually overwritten.
+     Parallel agents must point local.properties to separate build.dir values.
+105. Old mismatch dumps (before v5) lack turn/boss/pendingMove fields and all report incomplete_schema under strict reading.
+     This is not a failure; the evidence does not support a conclusion. Treating all incomplete results as failures pressures agents to supply defaults, fabricating an oracle.
+106. Baseline capture and verdict formation must use the **same** settlement criteria. Checking actionsDrained alone is insufficient:
+     a card in flight (ShowCardAndAddToHand / SoulGroup) belongs to no pile, so a snapshot omits one card.
+     The next card uses that deficient baseline while the live card has settled, giving hand.size difference 1 plus an rng.CARD step difference.
+     All 14 hand.size mismatches during live play from 20:43-20:47 had this cause.
+107. Decide whether ledger fields enter diff by whether the live side can reconstruct them exactly, not by their importance:
+     - feedGrowth / handOfGreedGrowth: no original-game counter -> capture always 0 -> exclude from diff (retain ordering);
+     - angerCopiesGenerated: exactly computable as Anger count in combat minus Anger count in deck -> capture it and continue comparison.
+     Exempting or comparing both categories together is wrong.
+108. ContinuationStamp must not compare fields that cannot be reconstructed from the live side. The pendingMove payload is typical:
+     Live state holds nextMove as one byte. Reconstructing it requires MonsterMoves.next(), which consumes aiRng;
+     calling it during capture contaminates the live RNG stream. Including a field without a common convention forces SEARCH_REUSED to remain zero.
+     Common observable fields = pendingMoveId + damageBase + intentDmg.
+109. Fast computation does not equal shallow search; eliminate that hypothesis experimentally by varying only beam width on one fixed position.
+     turn-A2F18T2 has the same first action, whole plan, ending HP and score at widths 135/270/540 (nodes 24805 -> 58536).
+     The actual speed comes from three limits: global 500k nodes/300s (observed only 0-5% used), reference novelty cap 2500 nodes/5s,
+     and portfolio running five widths concurrently but adopting the narrowest when results match (adopted=135).
+     Therefore reluctance to play powers, if confirmed, follows from valuation/order keys, not width. Do not increase beam width to treat it.
+110. At a milestone, the handoff retains only current facts, validation boundaries, and next steps. Historical details stay in milestone reports and Git history,
+     so outdated status cannot masquerade as active implementation guidance. Clearly distinguish main project, independent reference clone, game/log/snapshot paths.
+     runs and lib/reference are excluded from the main repository. Before concluding, rerun the complete test suite and verify the GitHub default branch and local/remote commit consistency.

@@ -1,74 +1,75 @@
-# STS1 CombatSolver 下一轮施工提示词（镜像精度，2026-11-02）
+# STS1 CombatSolver next-iteration implementation prompt (mirror fidelity, 2026-11-02)
 
-你接手 `C:\Users\22757\Desktop\sts1-combatsolver`，分支 `master`。你是执行负责人：在既定目标内直接调查、修改、测试、构建、安装、真机验证并逐项本地 commit，最后交付证据，不停在方案。
+Take over `C:\Users\22757\Desktop\sts1-combatsolver`, branch `master`. The implementation lead investigates, edits, tests, builds, installs, validates in the live game, and commits each item locally within the established objective, delivering evidence rather than stopping at a proposal.
 
-## 一、最高硬规则
+## I. Overriding rules
 
-**禁止自创，一切以蓝本/原版机制为准。蓝本没有 = 不做。**
+**Do not invent behavior. Follow the reference and original-game mechanics. If the reference lacks a mechanism, do not implement it.**
 
-- 不加失配后实机重建影子、默认冻结、失配容忍、删戳字段、无序手牌续跑或任何重同步捷径。
-- 每项原版数值/生命周期给 `javap` 证据；每项蓝本机制给 `file:line`。不得把猜测写成根因。
-- 不嫌慢，只嫌牌打得臭；不得为耗时砍预算、宽度、深度或机制。
-- 目标内自主施工与本地 commit，不逐项等确认；不 push。
+- Do not rebuild the shadow from live state after mismatch, freeze by default, tolerate mismatches, omit stamp fields, use unordered hands for continuation, or add any resynchronization shortcut.
+- Supply `javap` evidence for each original-game value/lifecycle and `file:line` evidence for each reference mechanism. Do not describe assumptions as root causes.
+- Prioritize quality of play over latency; do not cut budgets, width, depth, or mechanisms for performance.
+- Implement and commit locally within scope without waiting for confirmation on each step; do not push.
 
-## 二、开工必读与当前基线
+## II. Required reading and baseline
 
-按顺序读：
+Read in order:
 
 1. `docs/handoff-prompt.md`
 2. `docs/plans/2026-11-02-mirror-fidelity-design.md`
-3. `docs/plans/2026-11-02-mirror-fidelity.md`（本轮唯一施工计划）
+3. `docs/plans/2026-11-02-mirror-fidelity.md` (the only implementation plan for this iteration)
 4. `docs/research/blueprint-parity.md`
-5. 根目录 `记录.txt`
+5. Root-level `engineering-notes.txt`
 
-当前文档 HEAD `870125f`，代码 HEAD `a2d82b3`；交接称 **784 tests 全绿**。已安装并加载 `build 1102-124214`。先亲自核对 Git 和测试，不直接相信交接。
+Current documentation HEAD `870125f`, code HEAD `a2d82b3`; handoff reports **784 tests passed**. Installed and loaded `build 1102-124214`. Verify Git and tests independently rather than trusting handoff.
 
-18 键 FinalPlanOrdering 已完成，不再作为本轮施工内容；旧 P7/D5/UI/strict 计划不得复活。
+18-key FinalPlanOrdering is complete and is not part of this iteration. Do not revive old P7/D5/UI/strict plans.
 
-## 三、本轮目标与已证实根因
+## III. Iteration objective and verified root causes
 
-目标：**让镜像因真实规则一致而对拍通过，让 Continuation 因预测兑现而命中。**
+Objective: **make differential comparisons pass because the mirror follows real rules, and make Continuation hit because predictions are fulfilled.**
 
-不要再按交接旧清单逐张猜格挡。审计已确认：
+Do not guess card-by-card Block causes from the old handoff checklist. The audit established:
 
-1. 前 7 条 block 差 1 是对拍早于 `onAfterUseCard` 尾部队列；稳定门漏了 `GameActionManager.currentAction`。
-2. Bash 致死心脏仍触发 BeatOfDeath，影子却因 0 血跳过，是真模型差。
-3. Heavy Blade 的力量倍率入口漏 PenNib；PenNib 第9挂/第10摘本身已存在。
-4. Fiend Fire 的 PenNib/牌堆/Power 差异多由 `forced after 90f` 撞上合法中间态；未决样本不得记真实 MISMATCH。
-5. Apotheosis 的通用 upgradeOf 保留旧 cost/baseDamage；复用 CardExporter 的16改费+34改伤机械数据，不写 Madness 特例。
-6. Madness 必须持续重抽直到成功，不能自造手牌数上限；普通 diff 的手牌无序口径必须改保序。
-7. 整手牌回合末按原版从尾部逐张进弃牌堆；当前正序 addAll 会经洗牌/RNG改变后续世界线。
-8. Brutality 要在 `START_OF_TURN_POST_DRAW` 抽 amount 并以 HP_LOSS 扣 amount，继续触发黏土/Rupture。
-9. Velvet Choker 跨回合未清零；跨卡 flush 另有“live 已含下一张牌计数”的基线错帧，两者不得混修。
-10. True Grit/Headbutt 的选择坐标错误；SporeCloud、SpireShield 死亡清理、Vulnerable 轮末 tick 均有原版证据。
-11. Fiend Fire 要先完成本批消耗再执行 DarkEmbrace 抽牌，新抽牌不得污染本批随机池；数量早拍与身份队列分开验收。
-12. Power Through 等生成手牌效果必须执行原生10张上限，溢出入弃牌堆；不是早拍。
+1. The first 7 one-Block differences came from premature comparisons before the tail queue of `onAfterUseCard` settled. The settlement gate omitted `GameActionManager.currentAction`.
+2. A lethal Bash against the Heart still triggers BeatOfDeath, but the shadow skipped it at zero HP. This is a genuine model difference.
+3. Heavy Blade's Strength multiplier entry omitted PenNib; application on the 9th and removal on the 10th already exist.
+4. Fiend Fire's PenNib/pile/Power differences mostly arose from `forced after 90f` hitting valid intermediate states. Unsettled samples must not be genuine MISMATCH events.
+5. Apotheosis's general upgradeOf leaves old cost/baseDamage. Reuse CardExporter's mechanical 16 cost-change + 34 damage-change data; do not create a Madness special case.
+6. Madness must reroll until success rather than an invented hand-size cap. Ordinary diff must preserve hand order rather than treating it as unordered.
+7. At turn end, discard the entire hand one card at a time from the tail as the original game does. Current forward-order addAll alters later trajectories through shuffle/RNG.
+8. Brutality must draw amount in `START_OF_TURN_POST_DRAW` and lose amount HP via HP_LOSS, continuing to trigger clay/Rupture.
+9. Velvet Choker does not reset across turns. Cross-card flush has a separate mistimed baseline where the live side already includes the next card's count. Do not combine these repairs.
+10. True Grit/Headbutt selection coordinates are incorrect. SporeCloud, SpireShield death cleanup, and Vulnerable round-end tick have original-game evidence.
+11. Fiend Fire must finish the current Exhaust batch before DarkEmbrace draws. Newly drawn cards must not contaminate the current random pool. Validate premature count comparisons separately from identity queue ordering.
+12. Hand-generation effects such as Power Through must enforce the native 10-card cap and send overflow to discard. This is not a premature comparison.
 
-## 四、按 Task 0 → 8 施工，可并行但不得同文件抢改
+## IV. Implement Tasks 0 -> 8; parallelize without editing the same files concurrently
 
-1. **Task 0**：按 build/run 冻结日志、快照与基线，禁止覆盖写目录混 run。
-2. **Task 1**：完整 v5 快照 + 单一 JSON parser + 通用稳定 MISMATCH DUMP 回放。
-3. **Task 2**：`currentAction + actions/cardQueue/limbo/screen` 稳定屏障；90帧和跨卡不得强出假失配；choices/来源牌堆完整落盘。
-4. **Task 3**：BeatOfDeath、Heavy Blade+PenNib、Brutality，分别 TDD/commit。
-5. **Task 4**：通用升级、Madness 重抽、手牌保序 diff、整手牌逆序弃牌，分别 TDD/commit。
-6. **Task 5**：颈环清零 → HAND/DISCARD/EXHAUST 选择坐标 → SporeCloud/Vulnerable/Surrounded → 跨卡 flush 基线。
-7. **Task 6**：严格相邻回合 ContinuationPairProbe；缺字段样本只报 incomplete_schema，不进命中率分母。
-8. **Task 7/8**：全量回归、路线质量 A/B、构建安装重启、真机验收、文档与回退。
+1. **Task 0:** freeze logs, snapshots, and baseline by build/run; do not overwrite or mix run directories.
+2. **Task 1:** complete v5 snapshots + one JSON parser + general replay of settled MISMATCH DUMP.
+3. **Task 2:** settlement barrier including `currentAction + actions/cardQueue/limbo/screen`. Neither 90 frames nor cross-card transitions may force false mismatches; persist complete choices/source piles.
+4. **Task 3:** BeatOfDeath, Heavy Blade+PenNib, Brutality; individual TDD/commits.
+5. **Task 4:** general upgrades, Madness rerolls, hand-order-preserving diff, whole-hand reverse discard; individual TDD/commits.
+6. **Task 5:** Choker reset -> HAND/DISCARD/EXHAUST selection coordinates -> SporeCloud/Vulnerable/Surrounded -> cross-card flush baseline.
+7. **Task 6:** strict adjacent-turn ContinuationPairProbe; samples with missing fields only report incomplete_schema, excluded from hit-rate denominator.
+8. **Tasks 7/8:** complete regression, plan-quality A/B, build/install/restart, live-game acceptance, documentation and rollback.
 
-Lane A（ShadowTracker/快照/回放）与 Lane B（Hooks/DamageCalc/Effects/CombatFlow）可并行；Task 5 若触及同文件必须等对应 lane 合流。每个根因独立 RED/GREEN 和 commit，不做一颗巨型 commit。
+Lane A (ShadowTracker/snapshots/replay) and Lane B (Hooks/DamageCalc/Effects/CombatFlow) can run in parallel.
+If Task 5 touches the same files, wait for the relevant lane to merge. Each root cause gets a separate RED/GREEN test and commit rather than a single enormous commit.
 
-## 五、证据与验收底线
+## V. Evidence and acceptance requirements
 
-- 稳定真失配、forced/未决、缺字段旧格式分开；后两类不得作为 diff=0 的 oracle。
-- `actions=[]` 不代表当前动作执行完；不得用增加固定等待帧代替 currentAction。
-- 不得把所有 forced 样本一刀切吞掉：未决不能出结论，稳定后真差异仍必须报。
-- 旧 151 对快照缺 v5 字段，不得硬算命中率。124214 在 12:56 后真机基线是 `SEARCH_REUSED=0/30`。
-- 真机修复字段不得再成为首差；相应战斗仍 0 命中就不能写续跑闭环。胜率、失配率、续跑命中率分开报告。
-- 真机对象只留主线程；后台只碰纯数据；渲染不 capture。
+- Separate settled genuine mismatches, forced/unsettled samples, and old formats with missing fields. Neither of the latter two is an oracle for diff=0.
+- `actions=[]` does not mean the current action has completed. Do not increase fixed frame delays instead of checking currentAction.
+- Do not suppress every forced sample globally: no verdict while unsettled, but genuine differences still require reporting after settlement.
+- Old 151 snapshot pairs lack v5 fields; do not compute a hit rate for them. Build 124214 live baseline after 12:56 was `SEARCH_REUSED=0/30`.
+- A repaired field must no longer be the first live difference. If the relevant fights still have zero hits, do not describe continuation as resolved. Report win rate, mismatch rate, and continuation hit rate separately.
+- Live-game objects stay on the main thread; background workers use pure data only; rendering does not capture.
 
-## 六、最终交付
+## VI. Final delivery
 
-每轮跑：
+Run each iteration:
 
 ```bash
 ./gradlew test --offline
@@ -76,6 +77,6 @@ Lane A（ShadowTracker/快照/回放）与 Lane B（Hooks/DamageCalc/Effects/Com
 git diff --check
 ```
 
-最终表格：`根因 | commit | 原版/蓝本证据 | 自动化 | 稳定回放 | 真机 | 状态`。另列未闭环、风险、回退方式。更新 handoff、blueprint-parity、`记录.txt` 与施工计划状态。
+Final table: `Root cause | Commit | Original/reference evidence | Automation | Settled replay | Live game | Status`. List unresolved items, risks, and rollback separately. Update handoff, blueprint-parity, `engineering-notes.txt`, and implementation-plan status.
 
-现在直接开始：核对 Git → 跑784基线 → 冻结证据 → 从 Task 0 开始。
+Start immediately: verify Git -> run the 784-test baseline -> freeze evidence -> begin Task 0.

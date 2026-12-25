@@ -7,17 +7,17 @@ import io.github.youqing.sts1solver.search.PotionStrategySnapshot;
 import io.github.youqing.sts1solver.search.SolverPotionDirective;
 
 /**
- * 药水区的**真实控件模型**（纯数据，可在单测里直接驱动）。
+ * Potion-area control model (pure data, directly exercisable in unit tests).
  *
- * <p>从 `StrategyStatusSnapshot` 的槽位视图 + 当前策略算出「每一行显示什么、能不能点」。
- * 面板只负责把 Row 画出来并把点击转成 {@code AutoPilot.cyclePotionDirective}——
- * 布局、命中、语义三者不混在一起，点击穿透一类的问题才不会和策略逻辑缠在一起。
+ * <p>Derive each row's display and clickability from the slot view in `StrategyStatusSnapshot` and the current strategy.
+ * The panel only draws Row and forwards clicks to {@code AutoPilot.cyclePotionDirective}.
+ * Keep layout, hit-testing, and semantics separate so click-through issues do not get entangled with strategy logic.
  *
- * <p>三条规则（对应设计 §4.4）：
+ * <p>Three rules (design §4.4):
  * <ol>
- *   <li>只有**药水**是可点的；遗物/成长仍是只读事实行；</li>
- *   <li>不可搜索（被动药水 / 空槽）的槽位**没有可用控件**，而不是「点了没反应」；</li>
- *   <li>自动部署/执行中整体锁定，点击不改变配置（控制器侧也会再拒一次，不只靠变灰）。</li>
+ *   <li>Only potion rows are clickable; relic/growth rows remain read-only facts;</li>
+ *   <li>Non-searchable slots (passive potions/empty slots) have no usable control rather than a nonresponsive click;</li>
+ *   <li>Lock all controls during automatic deployment/execution: clicks cannot change configuration (the controller also rejects them, not just UI graying).</li>
  * </ol>
  */
 public final class PotionStrategyRows {
@@ -25,9 +25,9 @@ public final class PotionStrategyRows {
     private PotionStrategyRows() {
     }
 
-    /** 一行药水控件。 */
+    /** One potion-control row. */
     public static final class Row {
-        /** 1 基槽位（与 {@code 药[1]} 文案一致）。 */
+        /** One-based slot (matches {@code Potion[1]} label). */
         public final int slot;
         public final String potionId;
         public final String text;
@@ -49,7 +49,7 @@ public final class PotionStrategyRows {
             return searchable && !locked;
         }
 
-        /** 展示文案：原快照行 + 当前指令 + 可点提示。 */
+        /** Display label: original snapshot row + current directive + clickability hint. */
         public String label() {
             if (!searchable) {
                 return text + " · No control";
@@ -64,7 +64,7 @@ public final class PotionStrategyRows {
         }
     }
 
-    /** 按槽位顺序生成控件行。 */
+    /** Generate control rows in slot order. */
     public static List<Row> build(List<StrategyStatusSnapshot.PotionSlotView> slots,
                                   PotionStrategySnapshot strategy, boolean locked) {
         List<Row> out = new ArrayList<Row>();
@@ -74,7 +74,7 @@ public final class PotionStrategyRows {
         PotionStrategySnapshot effective = strategy == null
                 ? PotionStrategySnapshot.defaults() : strategy;
         for (StrategyStatusSnapshot.PotionSlotView view : slots) {
-            // 文案里的槽位是 1 基，策略键是 0 基 —— 转换只在这里做一次
+            // Displayed slot is one-based, policy key zero-based. Convert only here.
             int strategySlot = view.slot - 1;
             out.add(new Row(view.slot, view.potionId, view.text,
                     effective.directiveFor(strategySlot, view.potionId),
@@ -83,7 +83,7 @@ public final class PotionStrategyRows {
         return out;
     }
 
-    /** 循环：Smart → Disabled → Force → Smart（与设计 §4.1 一致）。 */
+    /** Cycle: Smart → Disabled → Force → Smart (consistent with design §4.1). */
     public static SolverPotionDirective cycle(SolverPotionDirective current) {
         if (current == null) {
             return SolverPotionDirective.DISABLED;

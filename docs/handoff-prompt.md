@@ -126,7 +126,7 @@ Construct a distinguishing sample and a failing test before changing code. Do no
 | `docs/reports/2026-11-02-mirror-fidelity-report.md` | Full milestone report, commit list, A/B and live data |
 | `docs/research/blueprint-parity.md` | Per-feature reference parity and source audit |
 | `docs/research/mechanics-reference.md` | Original game mechanics and javap evidence |
-| `记录.txt` | Engineering lessons and pitfalls |
+| `engineering-notes.txt` | Engineering lessons and pitfalls |
 | `src/main/java/io/github/youqing/sts1solver/search/BeamSolver.java` | Search, candidate pool, final selection |
 | `src/main/java/io/github/youqing/sts1solver/search/Score.java` | Valuation; one starting point for power timing investigation |
 | `src/main/java/io/github/youqing/sts1solver/search/ContinuationStamp.java` | Current v6 precise continuation stamp |

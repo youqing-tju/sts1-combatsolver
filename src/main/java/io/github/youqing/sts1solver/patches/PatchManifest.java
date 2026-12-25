@@ -15,18 +15,18 @@ import java.util.jar.JarFile;
 import io.github.youqing.sts1solver.diag.Trace;
 
 /**
- * 补丁清单：启动时把「实际挂上去的补丁」和「它们要改的方法是否存在」打出来。
+ * Patch manifest: log installed patches and whether their target methods exist at startup.
  *
- * <p>为什么要有这个类：本项目的三次严重故障都是「补丁没生效」，而当时只能从行为异常反推：
+ * <p>Why needed: three serious failures in the project were caused by ineffective patches, then diagnosed only from behavior:
  * <ul>
- *   <li>{@code AbstractDungeon.update()} —— 界面打开时不执行；</li>
- *   <li>{@code Hitbox.clicked} —— 每帧被重写，设了也白设；</li>
- *   <li>{@code MonsterRoom.onPlayerEntry} —— 精英/首领房重写了它，父类补丁体不执行。</li>
+ *   <li>{@code AbstractDungeon.update()} — not executed while a screen is open;</li>
+ *   <li>{@code Hitbox.clicked} — overwritten each frame, so setting it was ineffective;</li>
+ *   <li>{@code MonsterRoom.onPlayerEntry} — elite/boss rooms override it, so the superclass patch body is not executed.</li>
  * </ul>
- * 蓝本的解法是在 {@code Entry.Initialize()} 里把所有补丁当**清单**显式列出。
- * 我们做得更硬一点：扫描 jar 自己找出来，手写清单迟早会漂移。
+ * The reference explicitly lists every patch as a manifest in {@code Entry.Initialize()}.
+ * Our approach scans the JAR automatically; a handwritten manifest inevitably drifts.
  *
- * <p>另外会检查目标方法是否存在——方法被改名/删除时会直接标 ⚠。
+ * <p>Also verify that target methods exist, marking renamed/deleted methods with ⚠.
  */
 public final class PatchManifest {
 
@@ -51,7 +51,7 @@ public final class PatchManifest {
         }
     }
 
-    /** 每条形如 {@code Class$Nested -> target.Class#method(params)}，方法缺失时带 ⚠。 */
+    /** Each entry is {@code Class$Nested -> target.Class#method(params)}, with ⚠ if method is missing. */
     public static List<String> collect() throws Exception {
         List<String> out = new ArrayList<String>();
         for (Class<?> clz : patchClasses()) {
@@ -116,7 +116,7 @@ public final class PatchManifest {
         return false;
     }
 
-    /** 扫描本 mod 的补丁包，找出所有带 @SpirePatch 的类。 */
+    /** Scan this mod's patch package for all classes annotated with @SpirePatch. */
     private static List<Class<?>> patchClasses() throws Exception {
         List<Class<?>> result = new ArrayList<Class<?>>();
         URL location = PatchManifest.class.getProtectionDomain().getCodeSource().getLocation();
@@ -143,10 +143,10 @@ public final class PatchManifest {
         for (String n : names) {
             String cn = n.substring(0, n.length() - ".class".length()).replace('/', '.');
             try {
-                // 我们的补丁都写成嵌套类（Outer$Inner），注解挂在嵌套类上，必须往下找一层
+                // Our patches are nested classes (Outer$Inner), with annotations on nested classes, so inspect one level deeper.
                 collectAnnotated(Class.forName(cn, false, PatchManifest.class.getClassLoader()), result);
             } catch (Throwable ignored) {
-                // 类加载失败不影响其他补丁的统计
+                // A class-loading failure must not prevent reporting other patches.
             }
         }
         return result;
@@ -161,7 +161,7 @@ public final class PatchManifest {
                 collectAnnotated(nested, out);
             }
         } catch (Throwable ignored) {
-            // 某些嵌套类可能加载失败，跳过即可
+            // Skip nested classes that fail to load.
         }
     }
 

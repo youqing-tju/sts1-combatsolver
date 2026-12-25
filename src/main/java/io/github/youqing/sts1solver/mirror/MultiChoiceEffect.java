@@ -4,18 +4,18 @@ import io.github.youqing.sts1solver.sim.SimCard;
 import io.github.youqing.sts1solver.sim.SimState;
 
 /**
- * 「从手牌里挑**若干张**」的效果（净化 Purity：最多 3/5 张）。
+ * An effect selecting multiple cards from hand (Purity: up to 3/5).
  *
- * <p>和 {@link ChoiceEffect} 的区别只有一处：选择是**一组下标**而不是一个。
- * 对拍时这组下标直接来自实机（{@code HandSelectDriver} 每次选牌都会上报），
- * 搜索时传 {@code null} 让效果按自己的策略挑 —— 枚举全部子集对 10 张手牌是 1024 种，
- * 放进 beam search 不划算（蓝本对同类效果也是限定候选后展开，见
+ * <p>The only difference from {@link ChoiceEffect} is that selection is a group of indexes rather than one.
+ * For differential comparison, these indexes come directly from live state ({@code HandSelectDriver} reports each selection).
+ * In search, pass {@code null} so the effect selects by its own policy; a 10-card hand has 1024 subsets,
+ * which is impractical for beam search (the reference also limits candidates before expanding similar effects; see
  * {@code CardSelectionCardMirrors}）。
  */
 public interface MultiChoiceEffect extends ChoiceEffect {
 
     /**
-     * @param choices 手牌下标数组；{@code null} 表示由效果自己按策略决定
+     * @param choices hand index array; {@code null} lets the effect choose by its own policy
      */
     void applyWithChoices(SimState state, int targetIndex, SimCard played, int[] choices);
 

@@ -28,12 +28,12 @@ public final class CardPlayPatch {
             try {
                 String key = card.cardID + (card.upgraded ? "+" : "");
                 if (!io.github.youqing.sts1solver.mirror.MirrorRegistry.supports(key)) {
-                    // 只在未镜像的牌上打一行：若玩家点了牌却没有这行，说明点击根本没到 useCard
-                    // （是游戏侧拒绝，不是我们的钩子出问题）
+                    // Log one line only for unmirrored cards. If a player clicks a card but no line appears, the click never reached useCard
+                    // (the game rejected it, rather than our hook failing).
                     Trace.info("PLAY unmirrored " + key);
                 }
-                // 先告诉执行层「这张是不是我们排的」：不是就记一次手工输入分歧，
-                // 那个回合的跨回合世界线不能再复用（否则会拿预测去套用户改过的局面）。
+                // First tell the execution layer whether this is our queued card. If not, record manual divergence;
+                // do not reuse that turn's cross-turn trajectory, or predictions would be applied to a user-modified state.
                 io.github.youqing.sts1solver.verify.AutoPilot.onCardPlayedObserved(key);
                 ShadowTracker.onCardPlayed(card, target);
             } catch (Throwable t) {

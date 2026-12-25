@@ -20,8 +20,8 @@ public interface Effect {
     void applyTo(SimState state, int targetIndex, SimCard played);
 
     /**
-     * 这个效果是否需要指定某个怪物。
-     * 搜索用它决定要不要针对每个敌人分别展开——群伤牌展开 N 次纯属浪费 beam 宽度。
+     * Whether this effect requires a specific enemy target.
+     * Search uses this to decide whether to expand each enemy separately; expanding AoE cards N times wastes beam width.
      */
     default boolean needsMonsterTarget() {
         return false;

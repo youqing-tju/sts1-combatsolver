@@ -29,7 +29,7 @@ public final class RngStream {
 
     /**
      * {@code com.megacrit.cardcrawl.random.Random.random(int min, int max)} ——
-     * 计数器 +1，取 {@code nextInt(max - min + 1) + min}（两端都含，字节码直读）。
+     * Increment the counter once; return {@code nextInt(max - min + 1) + min} (both bounds inclusive, verified directly from bytecode).
      */
     public int random(int min, int max) {
         counter++;
@@ -38,7 +38,7 @@ public final class RngStream {
 
     /**
      * {@code com.megacrit.cardcrawl.random.Random.randomBoolean()} ——
-     * 计数器 +1，底层走 {@code RandomXS128.nextBoolean()}（字节码直读）。
+     * Increment the counter once; delegate to {@code RandomXS128.nextBoolean()} (verified directly from bytecode).
      */
     public boolean randomBoolean() {
         counter++;
@@ -46,8 +46,8 @@ public final class RngStream {
     }
 
     /**
-     * {@code Random.randomBoolean(float chance)} —— 计数器 +1，
-     * 判据是 {@code nextFloat() < chance}（字节码：{@code fcmpg; ifge → false}）。
+     * {@code Random.randomBoolean(float chance)} increments the counter once,
+     * and evaluates {@code nextFloat() < chance} (bytecode: {@code fcmpg; ifge → false}).
      */
     public boolean randomBoolean(float chance) {
         counter++;
@@ -71,8 +71,8 @@ public final class RngStream {
     }
 
     /**
-     * {@code com.megacrit.cardcrawl.random.Random.randomLong()} —— 只递增一次计数器，
-     * 底层是 {@code RandomXS128.nextLong()}。洗牌就是拿它当种子（见 {@link Shuffle}）。
+     * {@code com.megacrit.cardcrawl.random.Random.randomLong()} increments the counter only once,
+     * and delegates to {@code RandomXS128.nextLong()}. Shuffling uses it as a seed (see {@link Shuffle}).
      */
     public long randomLong() {
         counter++;

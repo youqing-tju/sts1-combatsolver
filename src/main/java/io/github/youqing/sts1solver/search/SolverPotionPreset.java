@@ -1,10 +1,10 @@
 package io.github.youqing.sts1solver.search;
 
 /**
- * 药水策略预设（蓝本 {@code PotionStrategyPreset}）。
+ * Potion strategy presets (reference {@code PotionStrategyPreset}).
  *
- * <p>{@link #ONLY_FORCED} **不是**全局 {@code RequireAtLeastOne}：它只改「哪些槽允许显式使用」
- * （保留已 Force 的，其余可搜索药水设为 Disabled），不要求最终路线必须喝一瓶。
+ * <p>{@link #ONLY_FORCED} is not global {@code RequireAtLeastOne}: it changes only which slots allow explicit use
+ * (retaining Force slots, disabling other searchable potions), without requiring a potion in the final plan.
  */
 public enum SolverPotionPreset {
     ALL_SMART,
@@ -12,7 +12,7 @@ public enum SolverPotionPreset {
     ALL_FORCED,
     ONLY_FORCED;
 
-    /** 面板上的循环顺序：全 Smart → 全保护 → 全强制 → 只强制。 */
+    /** Panel cycle order: all Smart → protect all → force all → only forced. */
     public SolverPotionPreset next() {
         SolverPotionPreset[] all = values();
         return all[(ordinal() + 1) % all.length];

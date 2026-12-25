@@ -11,7 +11,7 @@ import io.github.youqing.sts1solver.exec.GridSelector;
 import io.github.youqing.sts1solver.exec.HandSelectDriver;
 
 /**
- * 选牌网格的驱动钩子。两个都很讲究时序，改之前先读 {@link GridSelector} 的注释。
+ * Selection-grid driving hooks. Both are timing-sensitive; read {@link GridSelector} comments before changing them.
  */
 public final class GridPatch {
 
@@ -19,8 +19,8 @@ public final class GridPatch {
     }
 
     /**
-     * 卡片 update 之后：此时 {@code hb.clicked} 刚被 {@code Hitbox.update()} 重写，
-     * 界面在同一帧的循环里马上会读它 —— 只有这个窗口有效。
+     * After card update: {@code hb.clicked} has just been overwritten by {@code Hitbox.update()},
+     * and the screen reads it immediately in the same frame. Only this timing window works.
      */
     @SpirePatch(clz = AbstractCard.class, method = "update")
     public static class ClickCardInGrid {
@@ -31,7 +31,7 @@ public final class GridPatch {
         }
     }
 
-    /** 确认按钮：update 前伪造鼠标，update 后还原。 */
+    /** Confirm button: synthesize mouse input before update, restore afterward. */
     @SpirePatch(clz = GridSelectConfirmButton.class, method = "update")
     public static class ClickConfirmButton {
 
@@ -47,7 +47,7 @@ public final class GridPatch {
     }
 
     /**
-     * 手牌选择界面（双持、军备、战吼…）。这是**另一套**界面，之前一直漏了它。
+     * Hand-selection screen (Dual Wield, Armaments, Warcry, etc.). This is a separate screen that was previously overlooked.
      */
     @SpirePatch(clz = HandCardSelectScreen.class, method = "update")
     public static class DriveHandSelect {

@@ -1,14 +1,14 @@
 package io.github.youqing.sts1solver.mirror;
 
 /**
- * 铁甲战士攻击牌池 —— 地狱之刃（Infernal Blade）专用。
+ * Ironclad attack pool for Infernal Blade.
  *
- * <p>为什么可以硬编码：反编译确认它调用
+ * <p>Why hardcoding is valid: decompilation confirms the call to
  * {@code AbstractDungeon.returnTrulyRandomCardInCombat(CardType.ATTACK)}，
- * 取的是**当前角色**的攻击牌池（铁甲战士 = 红卡），随机源为 {@code cardRandomRng}。
- * 红卡已 74/75 覆盖，所以这个池子是完整的，不存在"信息缺失"。
+ * It obtains the current character's attack pool (Ironclad = red cards), using {@code cardRandomRng}.
+ * Red card coverage is 74/75; this pool is complete, with no missing information.
  *
- * <p>数值由 {@code tools/gen_attack_pool.py} 从 {@code cards.json} 生成，不要手改。
+ * <p>Values are generated from {@code cards.json} by {@code tools/gen_attack_pool.py}; do not edit manually.
  */
 public final class AttackPool {
 

@@ -4,11 +4,11 @@ import io.github.youqing.sts1solver.sim.SimCard;
 import io.github.youqing.sts1solver.sim.SimState;
 
 /**
- * X 费卡牌的效果（旋风斩）。
+ * Effect of an X-cost card (Whirlwind).
  *
- * <p>X 的取值在**出牌那一刻**才确定：等于当前全部能量。所以效果不能用固定数值表达，
- * 必须把 x 传进来。这与游戏语义一致（{@code AbstractCard.cost == -1} 时，
- * 出牌消耗全部能量，卡牌自己读 {@code energyOnUse}）。
+ * <p>X is determined at the instant of play and equals all current energy. The effect cannot use a fixed amount;
+ * pass x explicitly. This matches game semantics (when {@code AbstractCard.cost == -1},
+ * playing consumes all energy and the card reads {@code energyOnUse}).
  */
 public interface XEffect extends Effect {
 

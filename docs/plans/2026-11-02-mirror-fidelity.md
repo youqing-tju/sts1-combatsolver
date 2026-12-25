@@ -15,7 +15,7 @@
 **Files:**
 - 只读：`C:/Users/22757/steam/steamapps/common/SlayTheSpire/solver-logs/sts1-combatsolver-2026-11-02.log`
 - 只读：`C:/Users/22757/steam/steamapps/common/SlayTheSpire/solver-snapshots/`
-- Modify：`记录.txt`（只追加当前基线，不改历史）
+- Modify：`engineering-notes.txt`（只追加当前基线，不改历史）
 
 1. 记录代码 HEAD、build、日志行数与当前真机 `SEARCH_REUSED / SEARCH_REUSE_MISS`。124214 在 12:56 后口径已知为 `0/30`，若新 run 已产生数据则分开统计，不合并。
 2. 将本轮要用的日志与快照复制到按 build/run 命名的冻结目录；不得覆盖游戏目录文件。旧 `turn-*.json` 同名覆盖目录不得作为跨 run 配对输入。
@@ -262,5 +262,5 @@ powershell -File tools/install.ps1
 
 - 更新 `docs/handoff-prompt.md`：新 HEAD、测试数、build、每个根因的自动化/回放/真机状态、剩余首差。
 - 更新 `docs/research/blueprint-parity.md`：只登记已验证对应关系；未做的仍写未做。
-- 更新 `记录.txt`：追加本轮经验，尤其“稳定对拍先于镜像猜测”“致死仍执行 onAfterUseCard”“手牌顺序是随机语义”“快照缺字段不能算命中率”。
+- 更新 `engineering-notes.txt`：追加本轮经验，尤其“稳定对拍先于镜像猜测”“致死仍执行 onAfterUseCard”“手牌顺序是随机语义”“快照缺字段不能算命中率”。
 - `git diff --check`、工作区状态、commit 列表与回退点写清楚。未验证项不得写成已完成，不 push。

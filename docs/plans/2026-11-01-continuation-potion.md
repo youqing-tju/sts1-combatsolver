@@ -496,7 +496,7 @@ git commit -m "feat(ui): wire potion directives into safe replanning"
 - Modify: `docs/handoff-prompt.md`
 - Modify: `docs/research/blueprint-parity.md`
 - Modify: `docs/plans/2026-11-01-continuation-potion.md`（只填实际实施结果）
-- Modify: `记录.txt`（仅沉淀可复用新经验，不记流水账）
+- Modify: `engineering-notes.txt`（仅沉淀可复用新经验，不记流水账）
 
 **Step 1: 自动化与双评审**
 
@@ -534,7 +534,7 @@ Expected: 全绿、jar 成功、无 whitespace error。记录真实测试总数�
 更新真实 commit、测试数、日志路径、真机逐项结果和未解决风险。P7/D5 只有相应自动化与真机证据齐全才标 ✅；否则标 🔶 并列出缺口。明确旧 P1/P2 不在本轮范围。
 
 ```bash
-git add docs/handoff-prompt.md docs/research/blueprint-parity.md docs/plans/2026-11-01-continuation-potion.md 记录.txt
+git add docs/handoff-prompt.md docs/research/blueprint-parity.md docs/plans/2026-11-01-continuation-potion.md engineering-notes.txt
 git commit -m "docs: record continuation and potion strategy verification"
 ```
 

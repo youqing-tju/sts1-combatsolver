@@ -3,23 +3,23 @@ package io.github.youqing.sts1solver.sim;
 import java.util.List;
 
 /**
- * 洗牌 —— 逐条复刻 {@code CardGroup.shuffle()} 的字节码，不是自己编一个 Fisher-Yates。
+ * Shuffle mirrors {@code CardGroup.shuffle()} bytecode instruction by instruction, not an invented Fisher-Yates implementation.
  *
  * <pre>
- * // CardGroup.shuffle()  （无参版本 = 用 shuffleRng）
+ * // CardGroup.shuffle() (no-argument version uses shuffleRng)
  * Collections.shuffle(group, new java.util.Random(AbstractDungeon.shuffleRng.randomLong()));
  * </pre>
  *
- * <p>两个容易写错的地方：
+ * <p>Two common pitfalls:
  * <ol>
- *   <li><b>不是</b> 用 {@code rng.random(n)} 洗牌 —— 是**取一个 long 当种子**，
- *       再交给 {@code java.util.Random} 洗。所以整个洗牌只消耗 <b>1 次</b> {@code shuffleRng}。</li>
- *   <li>{@code java.util.Random} 的 LCG 与 {@code RandomXS128} 完全不同，必须按 JDK 的
- *       48 位线性同余实现；{@code Collections.shuffle} 的循环是
+ *   <li>Do <b>not</b> shuffle with {@code rng.random(n)}. Draw one long as seed
+ *       and delegate shuffling to {@code java.util.Random}; the whole shuffle consumes {@code shuffleRng} only once.</li>
+ *   <li>The LCG of {@code java.util.Random} differs completely from {@code RandomXS128}; implement the JDK's
+ *       48-bit linear congruential generator. The {@code Collections.shuffle} loop is
  *       {@code for (i = size; i > 1; i--) swap(i-1, rnd.nextInt(i))}。</li>
  * </ol>
  *
- * <p>⚠️ 即使列表只有 0/1 张，原版也照样先调 {@code randomLong()} —— 计数器一样会 +1。
+ * <p>Even with only 0/1 cards, the original calls {@code randomLong()} first, still incrementing the counter.
  */
 public final class Shuffle {
 
@@ -31,9 +31,9 @@ public final class Shuffle {
     }
 
     /**
-     * 就地洗牌，消耗 {@code rng} 的一个 long。
+     * Shuffle in place, consuming one long from {@code rng}.
      *
-     * @param rng 洗牌用的流（原版是 {@code AbstractDungeon.shuffleRng}）
+     * @param rng shuffle stream (original {@code AbstractDungeon.shuffleRng})
      */
     public static void shuffle(List<?> list, RngStream rng) {
         long seed = rng == null ? 0L : rng.randomLong();
@@ -41,12 +41,12 @@ public final class Shuffle {
     }
 
     /**
-     * 用已经取到的种子洗牌 —— 抽出来单独暴露是为了能和真 {@code Collections.shuffle}
-     * 做逐元素对拍（见 {@code ShuffleTest}），避免"看起来对"。
+     * Shuffle using an already-drawn seed. Expose separately to allow comparison with real {@code Collections.shuffle}
+     * element by element (see {@code ShuffleTest}) instead of trusting apparent correctness.
      */
     public static void shuffleWithSeed(List<?> list, long seed) {
         if (list == null || list.size() < 2) {
-            return;      // Collections.shuffle 对 size<2 直接返回，但种子已经消耗掉了
+            return;      // Collections.shuffle returns immediately for size<2, but the seed is already consumed.
         }
         JavaRandom random = new JavaRandom(seed);
         for (int i = list.size(); i > 1; i--) {
@@ -65,7 +65,7 @@ public final class Shuffle {
         raw.set(j, tmp);
     }
 
-    /** {@code java.util.Random} 的最小复刻：48 位 LCG + {@code nextInt(bound)}。 */
+    /** Minimal mirror of {@code java.util.Random}: 48-bit LCG + {@code nextInt(bound)}. */
     private static final class JavaRandom {
 
         private long seed;
@@ -79,7 +79,7 @@ public final class Shuffle {
             return (int) (seed >>> (48 - bits));
         }
 
-        /** 与 JDK 的 {@code Random.nextInt(int)} 位级一致（含拒绝采样）。 */
+        /** Bit-identical to JDK {@code Random.nextInt(int)} (including rejection sampling). */
         int nextInt(int bound) {
             if (bound <= 0) {
                 throw new IllegalArgumentException("bound must be positive");
@@ -90,7 +90,7 @@ public final class Shuffle {
                 r = (int) ((bound * (long) r) >> 31);
             } else {
                 for (int u = r; u - (r = u % bound) + m < 0; u = next(31)) {
-                    // 拒绝采样，最多两次
+                    // Rejection sampling, at most twice.
                 }
             }
             return r;

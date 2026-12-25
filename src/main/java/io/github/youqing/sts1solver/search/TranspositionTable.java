@@ -4,15 +4,15 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 转置表（计划书 M2-2）：同一状态被不同顺序的动作用到达时，只算一次。
+ * Transposition table (plan M2-2): evaluate a state only once when reached via different action orders.
  *
- * <p>键 = 状态指纹（见 {@code SimState.fingerprint()}）。
- * ⚠️ 指纹里**没有回合号**（`toJson` 不含 `turn`，见 {@code mechanics-reference} §29.4）——
- * 这里以前写「含回合号」是错的，2026-10-24 核对时更正。
- * 值 = 该状态下见过的最好分数；若新来的分数不更好，这条分支就没有继续展开的价值。
+ * <p>Key = state fingerprint (see {@code SimState.fingerprint()}).
+ * The fingerprint excludes turn number (`toJson` does not contain `turn`; see {@code mechanics-reference} §29.4).
+ * The previous claim that it includes turn number was incorrect and corrected on 2026-10-24.
+ * Value = best score seen for the state. If the new score is no better, the branch is not worth further expansion.
  *
- * <p>会记录命中/未命中次数，用来判断「去重到底有没有用」——
- * 命中率长期接近 0 就说明这层白做了，应该换成更有效的策略。
+ * <p>Track hits/misses to assess whether deduplication is useful;
+ * a persistent near-zero hit rate indicates wasted effort and calls for a more effective strategy.
  */
 public final class TranspositionTable {
 
@@ -21,8 +21,8 @@ public final class TranspositionTable {
     private int misses;
 
     /**
-     * @return true 表示这个状态此前见过、且新分数**不更好**（可以丢弃）；
-     *         新分数更好时会更新并返回 false，因为更好的分支仍然值得展开
+     * @return true if this state was previously seen and the new score is no better (discard);
+     *         update and return false for a better score because the improved branch is worth expanding.
      */
     public boolean dominated(String key, long score) {
         Long previous = bestByState.get(key);

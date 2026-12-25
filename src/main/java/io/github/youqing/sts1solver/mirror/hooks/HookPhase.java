@@ -1,28 +1,28 @@
 package io.github.youqing.sts1solver.mirror.hooks;
 
 /**
- * 战斗中的「钩子点」——与 STS1 的 {@code AbstractPower} 回调一一对应。
+ * Combat hook points corresponding one-to-one with STS1 {@code AbstractPower} callbacks.
  *
- * <p>每一个枚举值都能在字节码里找到确切的调用方，不是凭卡面文字猜的：
+ * <p>Each enum value has a specific bytecode caller, not an inference from card text:
  *
  * <pre>
  * START_OF_TURN             AbstractCreature.applyStartOfTurnPowers()
- *                           → 所有 power 依次 atStartOfTurn()
+ *                           → All powers invoke atStartOfTurn() in order
  * START_OF_TURN_POST_DRAW   AbstractCreature.applyStartOfTurnPostDrawPowers()
- *                           → 所有 power 依次 atStartOfTurnPostDraw()
+ *                           → All powers invoke atStartOfTurnPostDraw() in order
  * END_OF_TURN_PRE_CARDS     AbstractRoom.applyEndOfTurnPreCardPowers()
- *                           → 所有 power 依次 atEndOfTurnPreEndTurnCards(true)
+ *                           → All powers invoke atEndOfTurnPreEndTurnCards(true) in order
  * END_OF_TURN               AbstractRoom.endTurn() → AbstractCreature.applyEndOfTurnTriggers()
- *                           → 只对玩家调用 atEndOfTurn(true)
+ *                           → Invoke atEndOfTurn(true) only for the player
  * USE_CARD                  UseCardAction → power.onUseCard(card, action)
  * APPLY_POWER               ApplyPowerAction → power.onApplyPower(power, target, source)
  * GAINED_BLOCK              AbstractCreature.addBlock(float) → power.onGainedBlock(float)
  * </pre>
  *
- * <p>注意 {@code atEndOfTurnPreEndTurnCards} 与 {@code atEndOfTurn} 是两个**不同时刻**：
- * 前者在手牌弃置之前（金属化），后者在弃置之后（燃烧）。实测字节码里
- * {@code applyEndOfTurnTriggers} 对玩家**只**调用 {@code atEndOfTurn}，
- * 把两者混在一起会让金属化晚一步、让燃烧早一步。
+ * <p>Note that {@code atEndOfTurnPreEndTurnCards} and {@code atEndOfTurn} occur at different times:
+ * the former before hand discard (Metallicize), the latter afterward (Combust). Verified bytecode shows
+ * {@code applyEndOfTurnTriggers} invokes only {@code atEndOfTurn} for the player.
+ * Conflating these would make Metallicize late and Combust early.
  */
 public enum HookPhase {
     START_OF_TURN,

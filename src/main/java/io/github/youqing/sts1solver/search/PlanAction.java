@@ -1,8 +1,8 @@
 package io.github.youqing.sts1solver.search;
 
 /**
- * 搜索里的一个动作。对应蓝本 {@code src/Search/CombatPlan.cs:8} 的 {@code PlanActionKind}
- * —— 那边把「打牌 / 喝药 / 结束回合」都当成一等动作，而不是"有牌就打、没牌才结束"。
+ * One search action, corresponding to {@code PlanActionKind} in reference {@code src/Search/CombatPlan.cs:8}.
+ * The reference treats playing a card, using a potion, and ending the turn as first-class actions instead of always playing available cards before ending.
  */
 public final class PlanAction {
 
@@ -13,22 +13,22 @@ public final class PlanAction {
     }
 
     public final Kind kind;
-    /** 手牌下标（PLAY_CARD 时有效）。 */
+    /** Hand index (valid for PLAY_CARD). */
     public final int cardIndex;
-    /** 目标怪物下标，-1 表示不指定。 */
+    /** Target enemy index, -1 means unspecified. */
     public final int targetIndex;
 
     /**
-     * 需要选牌的手牌下标（打出本牌**之后**的手牌列表），-1 表示这张牌不需要选。
-     * 对应蓝本的 {@code PlanAction.Choice}（{@code src/Search/CombatPlan.cs:132}）。
+     * Selected card index in hand after playing this card; -1 means no selection is required.
+     * Corresponds to reference {@code PlanAction.Choice} ({@code src/Search/CombatPlan.cs:132}).
      */
     public final int choiceIndex;
 
     /**
-     * 多选（{@code PlanCardChoice.Cards} 是一组）：选中的下标数组；{@code null} 表示单选/不选。
+     * Multi-selection ({@code PlanCardChoice.Cards} is a group): selected index array; {@code null} means single/no selection.
      *
-     * <p>蓝本 {@code CardChoiceSpec} 的 {@code MinCount/MaxCount} 允许一次选多张
-     * （赌徒酿造弃多张、灵药消耗多张）。单选时仍用 {@link #choiceIndex}，两边不混用。
+     * <p>Reference {@code CardChoiceSpec} uses {@code MinCount/MaxCount} to permit multiple selections
+     * (Gambler's Brew discards multiple cards; Elixir exhausts multiple). Single selection still uses {@link #choiceIndex}; do not mix these.
      */
     public final int[] choiceIndices;
 
@@ -53,17 +53,17 @@ public final class PlanAction {
         return new PlanAction(Kind.PLAY_CARD, cardIndex, targetIndex, choiceIndex);
     }
 
-    /** 用掉一格药水（{@code cardIndex} 复用为**药水槽位**，对应蓝本的 {@code UsePotion}）。 */
+    /** Use one potion slot ({@code cardIndex} is reused as potion slot, corresponding to reference {@code UsePotion}). */
     public static PlanAction potion(int slotIndex, int targetIndex) {
         return new PlanAction(Kind.USE_POTION, slotIndex, targetIndex, -1);
     }
 
-    /** 同上，但带三选一的选项（药水开的选牌界面）。 */
+    /** Same, with a choice among three offered cards (potion selection screen). */
     public static PlanAction potion(int slotIndex, int targetIndex, int choiceIndex) {
         return new PlanAction(Kind.USE_POTION, slotIndex, targetIndex, choiceIndex);
     }
 
-    /** 药水引发的**多选**（赌徒酿造弃多张 / 灵药消耗多张）。 */
+    /** Potion-triggered multiple selection (Gambler's Brew discards multiple / Elixir exhausts multiple). */
     public static PlanAction potionMulti(int slotIndex, int targetIndex, int[] choiceIndices) {
         return new PlanAction(Kind.USE_POTION, slotIndex, targetIndex, -1, choiceIndices);
     }

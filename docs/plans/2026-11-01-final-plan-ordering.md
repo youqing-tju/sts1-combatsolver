@@ -21,7 +21,7 @@
 | 8.1 构建安装 | ✅ | — | `jar` + `tools/install.ps1` |
 | 8.2 真机留证 | ❌ **未做** | — | 需要人重启 MTS |
 | 8.3 双评审 | 🔶 部分 | — | 规范评审自查通过；质量评审见下「已知偏差」 |
-| 8.4 文档 | ✅ | 本轮 commit | 本文件 + handoff + blueprint-parity + 记录.txt |
+| 8.4 文档 | ✅ | 本轮 commit | 本文件 + handoff + blueprint-parity + engineering-notes.txt |
 
 ### Task 4 与 Task 5 合并为一个 commit
 
@@ -466,7 +466,7 @@ git diff --check
 - `docs/research/blueprint-parity.md`：18 键逐项状态与证据；未做机制仍写未做。
 - `docs/handoff-prompt.md`：自动化/回放/真机三层结果、A/B 数据、未闭环项与回退 commit。
 - 本计划：每项实际状态，不把计划写成已完成。
-- 根目录 `记录.txt`：只沉淀可复用教训。
+- 根目录 `engineering-notes.txt`：只沉淀可复用教训。
 
 最终 commit：
 
