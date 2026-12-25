@@ -1,93 +1,91 @@
-# 术语表（给非技术读者）
+# Glossary (for nontechnical readers)
 
-> 本项目的所有英文/技术名词都在这里用大白话解释。**每轮新增术语会补进本表**。
-> 看文档时遇到不认识的词，先查这里，再看正文。
+> Technical and English terms used in this project are explained here in plain language. Add newly introduced terms to this glossary in each iteration.
+> If a term in another document is unfamiliar, look it up here first.
 
-## 一、命名约定
+## 1. Naming conventions
 
-| 叫法 | 实际指什么 |
+| Name | Meaning |
 |---|---|
-| **sts1-combatsolver** | 本项目：给《杀戮尖塔 1》做的战斗求解器 |
-| **sts2-combatsolver** | 本项目的**复刻蓝本**，即 GitHub 上的 `Torch1230/CombatSolver`（给《杀戮尖塔 2》做的同类工具） |
-| **蓝本** | 同上，指 sts2-combatsolver |
+| **sts1-combatsolver** | This project: a combat solver for Slay the Spire 1 |
+| **sts2-combatsolver** | The reference implementation for this project, GitHub's `Torch1230/CombatSolver` (a similar tool for Slay the Spire 2) |
+| **Reference implementation** | Same as above: sts2-combatsolver |
 
----
+## 2. Game and modding
 
-## 二、游戏与模组
-
-| 术语 | 大白话 |
+| Term | Plain-language definition |
 |---|---|
-| **Mod（模组）** | 玩家给游戏加的插件，不改游戏本体，靠外挂方式增强功能 |
-| **ModTheSpire（MTS）** | 杀戮尖塔的「模组加载器」，负责在游戏启动时把各个 Mod 装进去 |
-| **BaseMod** | 最基础的 Mod 框架，别的 Mod 大多依赖它 |
-| **创意工坊（Workshop）** | Steam 自带的 Mod 商店，订阅后自动下载 |
-| **libGDX** | 杀戮尖塔用的游戏引擎（负责画面、输入、音效）。我们的界面要画在它上面 |
-| **药水 / 遗物 / 能力（Power）** | 游戏内三种机制：一次性道具 / 永久被动装备 / 战斗中的持续状态（如「力量+2」） |
+| **Mod** | A player-created plugin that extends the game's functionality without modifying the original game files. |
+| **ModTheSpire (MTS)** | Slay the Spire's mod loader, which installs mods as the game starts. |
+| **BaseMod** | A foundational mod framework that many other mods depend on. |
+| **Steam Workshop** | Steam's integrated mod store; subscribed items download automatically. |
+| **libGDX** | The game engine responsible for graphics, input, and audio. Our UI is rendered on top of it. |
+| **Potion / relic / power** | Three game mechanics: consumable items, permanent passive equipment, and persistent combat effects (e.g. Strength +2). |
 
-## 三、核心机制
+## 3. Core mechanics
 
-| 术语 | 大白话 | 在本项目里 |
+| Term | Plain-language definition | In this project |
 |---|---|---|
-| **战斗求解器** | 不是「学会打牌」，而是「把当前局面所有打法算一遍，挑最省血的」 | 本项目的主体 |
-| **Mirror（镜像）** | 照着原件做一份「等效的替身」，让你能在替身上随便试，原件不受影响 | 蓝本的 Mirror 是**方法镜像**：照着游戏原有规则，逐条重写一份等价逻辑 |
-| **对象克隆** | 把战场上的每个东西（手牌、怪物、能量…）**整份复制**一份，得到一个和真机一模一样的副本 | **未采用**：只能跑在主线程，速度慢一个数量级 |
-| **影子模拟** | 不复制原件，而是**另建一套简化模型**，把规则重写一遍 | **本项目采用**（D3 = 甲） |
-| **方法镜像** | 照着原版的每一条规则，写一份「算出来一样」的替代实现 | 蓝本的 `Mirrors/` 目录就是干这个；我们照做 |
-| **差分台架** | 一台自动比对机：真机走一步、影子走同一步，然后逐字段对比，不一致就报警 | 本项目验证正确性的**唯一可靠手段** |
-| **续用戳** | 每一步执行前，核对「实机是否还和当初预测的一样」，不一致就重算 | 蓝本叫 `ContinuationStamp` |
-| **写时复制（COW）** | 分叉时先共享，谁要改谁才真正复制一份，省内存 | 影子状态分叉用 |
-| **沙箱** | 一个「隔离的试验场」：在里面怎么折腾都不会影响真实战斗 | 我们把复制出来的战场放进沙箱试打 |
-| **Fork（分叉）** | 从一个局面分出多个平行分支，各走各的 | 搜索时每试一种出牌就是一个分支 |
-| **根状态 / 快照** | 某一瞬间战场的完整记录（血、能量、手牌、牌堆、敌人意图…） | 每次搜索都从一个「根」出发 |
-| **RNG（随机数发生器）** | 游戏里产生「随机」结果的部件。它其实是**伪随机**：给定起点（种子），后面每一步都固定 | 知道它的内部状态，就能精确算出「下次会抽到什么」 |
-| **种子 / 计数器** | 随机数的起点 / 已经用掉了多少次 | 杀戮尖塔的随机数对象自带 `copy()`，复制即分叉 |
-| **全知口径** | 求解器可以看穿「未来」：知道接下来会抽到什么牌、怪物下一步干什么 | **本项目采用**（D8）；蓝本也是 |
-| **严格信息集** | 只用人类玩家能看到的信息，未来的牌按概率猜 | 更「公平」，但同预算下更弱 |
+| **Combat solver** | Searches candidate ways to play the current position and chooses a plan that minimizes expected HP loss. | The core application. |
+| **Mirror** | An equivalent substitute for an original implementation, allowing experiments without affecting the original. | The reference implementation mirrors methods by rewriting game rules individually into equivalent logic. |
+| **Object cloning** | Deep-copy every object on the battlefield (hand, enemies, energy, etc.) to produce an identical live-game copy. | Not adopted: main-thread only and roughly an order of magnitude slower. |
+| **Shadow simulation** | Build a separate simplified model and implement the rules independently rather than copying live objects. | Adopted (D3 = option A). |
+| **Method mirroring** | Reimplement each original-game rule to produce the same computed result. | The reference implementation's `Mirrors/` directory; we follow its approach. |
+| **Differential test harness** | Execute the same action in the live game and shadow, compare each field, and report mismatches. | The project's reliable mechanism for checking correctness. |
+| **Continuation stamp** | Before executing each step, verify that live state still matches the predicted state; replan if not. | `ContinuationStamp` in the reference implementation. |
+| **Copy-on-write (COW)** | Shares data between branches until a mutation requires an independent copy, saving memory. | Used during shadow-state branching. |
+| **Sandbox** | An isolated experiment in which actions cannot affect the real combat. | The copied battlefield is tested in the sandbox. |
+| **Fork** | Split a position into independent parallel branches, each following its own actions. | Each candidate card play is a search branch. |
+| **Root state / snapshot** | A complete record of the battlefield at a moment in time (HP, energy, hand, piles, enemy intent, etc.). | Each search starts from a root. |
+| **RNG (random-number generator)** | A pseudorandom component: given its starting state (seed), later outcomes are determined. | Knowing its internal state allows prediction of future draws. |
+| **Seed / counter** | The starting point of the random stream / number of draws already consumed. | Slay the Spire's RNG object has a `copy()` method, supporting forks. |
+| **Full-information setting** | The solver can access future draw order and predict enemy actions. | Adopted (D8), as in the reference implementation. |
+| **Strict information set** | Uses only information visible to a human player and models future draws probabilistically. | Fairer, but weaker at the same search budget. |
 
-## 四、搜索算法
+## 4. Search algorithms
 
-| 术语 | 大白话 |
+| Term | Plain-language definition |
 |---|---|
-| **Beam Search（束搜索）** | 一种「只保留最有希望的 N 条路线，其余丢掉」的搜索法。N 叫**束宽**。不保证数学最优，但在预算内能找到很好的解 |
-| **节点** | 搜索树上的一个「局面」。展开一个节点 = 试一步棋 |
-| **搜索预算** | 给搜索的时间/节点/内存上限，超了就停，返回目前最好的 |
-| **转置表** | 一张「这个局面我以前算过」的备忘录，避免重复计算 |
-| **状态指纹** | 把整个局面压成一个短字符串（像身份证号），用来判断两个局面是否相同 |
-| **启发式 / 估值函数** | 局面「好不好」的打分公式。搜索靠它判断哪条路线更有希望 |
-| **Rollout（推演到底）** | 走到某个局面后，用简单策略一路打到战斗结束，用最终结果给这个局面打分 |
-| **主线程 / 后台线程** | 主线程 = 游戏自己的那条流水线（画面、输入、逻辑都在这）；后台线程 = 另开的流水线，可以并行算但**不能碰游戏对象** |
-| **时间分片** | 把「算 1 秒」切成很多小段，每帧只算 10 毫秒，这样画面不卡 |
+| **Beam Search** | Keep only the most promising N paths and discard the rest. N is the beam width. This does not guarantee the mathematical optimum but can find strong solutions under a budget. |
+| **Node** | A position in the search tree. Expanding a node means trying another action. |
+| **Search budget** | The time, node, or memory limit. Return the best current answer when the budget is reached. |
+| **Transposition table** | A cache of previously evaluated positions to avoid duplicate work. |
+| **State fingerprint** | A compact representation of a position used to identify equivalent states. |
+| **Heuristic / evaluation function** | A scoring rule estimating how promising a position is. |
+| **Rollout** | Start at a position, use a simple policy until combat ends, then score the original position by that terminal result. |
+| **Main thread / background thread** | The main thread handles the game's rendering, input, and logic; background threads can compute in parallel but must not touch live game objects. |
+| **Time slicing** | Divide long computations into short intervals (e.g. 10 ms per frame) so rendering stays responsive. |
 
-## 五、工程与构建
+## 5. Engineering and build
 
-| 术语 | 大白话 |
+| Term | Plain-language definition |
 |---|---|
-| **Java / JDK / JRE** | Java 是游戏的开发语言；JDK = 编译器+工具包；JRE = 只负责运行 |
-| **javac / jar** | `javac` 把源码编译成机器能跑的字节码；`jar` 把编译结果打成一个压缩包（Mod 就是这种包） |
-| **字节码 / class 版本** | 编译产物。杀戮尖塔跑在 Java 8 上，所以产物必须是「52 版」，否则游戏加载不了 |
-| **Gradle** | 一个「自动化构建工具」：自动下载依赖、编译、打包、跑测试。**本项目用它构建**（已装 9.8.2，命令 `gradlew build`） |
-| **Overlay（覆盖层）** | 画在游戏画面之上的一层界面，比如路线面板 |
-| **API** | 两段程序之间的「接口约定」，一方按格式问，另一方按格式答 |
-| **JSON** | 一种纯文本的数据格式，人和机器都容易读 |
-| **diff（差分）** | 逐项对比两份数据，列出不同的地方。`diff = 0` 就是完全一致 |
-| **反射** | Java 的一种能力：在运行时「打开对象的抽屉」，把里面的字段一个个读出来或写进去 |
-| **静态字段** | 全程序只有一份的全局变量（比如「当前玩家」）。改它会影响所有地方——所以沙箱要小心地换进换出 |
-| **CI（持续集成）** | 每次提交代码，服务器自动跑一遍测试，防止改坏 |
+| **Java / JDK / JRE** | Java is the game's programming language; JDK supplies compiler and development tools; JRE executes programs. |
+| **javac / jar** | `javac` compiles source into bytecode; `jar` packages compiled files into an archive (a mod uses this package format). |
+| **Bytecode / class version** | The compiled artifact. Slay the Spire runs on Java 8, so class version must be 52. |
+| **Gradle** | Automates dependencies, compilation, packaging, and tests. This project uses Gradle (9.8.2 at the documented milestone, command `gradlew build`). |
+| **Overlay** | A user interface rendered on top of the game screen, such as the plan panel. |
+| **API** | An agreed interface through which one program communicates with another. |
+| **JSON** | A human- and machine-readable text data format. |
+| **diff** | A field-by-field comparison listing differences. `diff = 0` denotes identical data. |
+| **Reflection** | Java runtime access to inspect or modify object fields. |
+| **Static field** | One shared global variable for the entire program (e.g. the current player); changing it affects all code, so sandboxes must swap such references carefully. |
+| **CI (continuous integration)** | A server automatically runs tests on code changes to catch regressions. |
 
-## 六、项目内部编号
+## 6. Internal project identifiers
 
-| 编号 | 含义 |
+| Identifier | Meaning |
 |---|---|
-| **A1–A6** | 验收判据编号（A = Acceptance）。每条都是可自动验证的硬指标 |
-| **M0–M5** | 里程碑编号。M0 是搭骨架，M4 是能全自动打，M5 是留接口 |
-| **D1–D9** | 待决策事项编号（D = Decision）。D8 = 信息口径，D9 = 覆盖审计的及格线 |
-| **覆盖矩阵** | 一张「哪些卡/怪/遗物/药水已经验证过」的清单，一项一行，逐项打勾。不是数学矩阵 |
+| **A1–A6** | Acceptance criteria, each an automatically verifiable hard metric. |
+| **M0–M5** | Milestones: M0 builds the skeleton, M4 enables fully automated combat, M5 leaves extension interfaces. |
+| **D1–D9** | Design decisions: D8 is the information setting; D9 is the coverage-audit pass threshold. |
+| **Coverage matrix** | Checklist of which cards, monsters, relics, and potions have been verified; not a mathematical matrix. |
 
-## 七、后期（模型阶段）
+## 7. Future model stage
 
-| 术语 | 大白话 |
+| Term | Plain-language definition |
 |---|---|
-| **行为克隆 / 模仿学习** | 让神经网络模仿求解器的决策：看局面 → 输出「该出哪张牌」 |
-| **强化学习（RL）** | 让程序自己反复试错，按输赢给奖励，慢慢学会打 |
-| **教师数据** | 由强求解器产出的「标准答案」，用来训练较小的模型 |
-| **蒸馏** | 把大而慢的求解器的本事，压缩进小而快的模型里 |
+| **Behavior cloning / imitation learning** | Train a neural network to imitate the solver's choices: position in, next-card decision out. |
+| **Reinforcement learning (RL)** | An agent learns through repeated trials using rewards based on outcomes. |
+| **Teacher data** | Reference answers generated by a stronger solver to train a smaller model. |
+| **Distillation** | Compress the capabilities of a larger, slower solver into a smaller, faster model. |
