@@ -1,73 +1,73 @@
-# STS1 战斗求解器 · 阶段性收工交接（2026-11-02）
+# STS1 Combat Solver: milestone handoff (2026-11-02)
 
-> **新对话用法**：把本文件整份交给下一位 agent；先读本文件，再读 §八列出的阶段报告与蓝本对照表。
-> 本文只保留**当前事实、验证边界和下一步**。2026-11-02 23:00 前的长版历史可用
-> `git show 0683323:docs/handoff-prompt.md` 查看；旧计划中的“当前状态”不得覆盖本文。
+> **For a new development session:** provide this complete file to the next agent. Read it first, then the milestone report and reference parity table listed in Section 8.
+> This document retains only the **current facts, validation limits, and next steps**. The longer history from before 2026-11-02 23:00 is available using
+> `git show 0683323:docs/handoff-prompt.md`. Older plans must not override the status in this document.
 
-## 一、项目、蓝本与游戏位置
+## 1. Project, reference implementation, and game locations
 
-| 项目 | 本地位置 | 仓库 / 版本 |
+| Item | Local location | Repository/version |
 |---|---|---|
-| **主项目** | `C:\Users\22757\Desktop\sts1-combatsolver` | `https://github.com/youqing-tju/sts1-combatsolver`；分支 **`master`**（不是 main） |
-| **蓝本 STS2 CombatSolver** | `C:\Users\22757\Desktop\sts1-combatsolver\reference\sts2-combatsolver` | `https://github.com/Torch1230/CombatSolver`；独立 clone，分支 `main`，收工时 `5c773caaec742bc55588bc9ee21c361326a732f0` |
-| **游戏根目录** | `C:\Users\22757\steam\steamapps\common\SlayTheSpire` | 正版 STS1 + ModTheSpire |
-| **启动器** | `C:\Users\22757\steam\steamapps\common\SlayTheSpire\MTS-launch.cmd` | 用此入口启动；安装新 jar 后必须完全重启 |
-| **游戏 jar** | 主项目 `lib\desktop-1.0.jar`；源文件在游戏根目录 | javap 核实原版语义；不入库 |
-| **ModTheSpire jar** | 主项目 `lib\ModTheSpire.jar`；源文件 `C:\Users\22757\steam\steamapps\workshop\content\646570\1605060445\ModTheSpire.jar` | 用 `tools/sync-libs.ps1` 同步；不入库 |
-| **真机日志** | `C:\Users\22757\steam\steamapps\common\SlayTheSpire\solver-logs` | 按日期与 build 分段分析 |
-| **真机快照** | `C:\Users\22757\steam\steamapps\common\SlayTheSpire\solver-snapshots` | `turn-*.json` 与 `mismatch/*.json` |
-| **本批冻结证据** | 主项目 `runs\2026-11-02-mirror-fidelity` | 约 4.9 MB；被 `.gitignore` 排除，只在本机，不在 GitHub |
-| **默认构建目录** | `C:\Users\22757\.sts1-combatsolver\build` | 不是工作区 `build/`；并行 agent 必须各自配置独立 `build.dir` |
+| **Main project** | `C:\Users\22757\Desktop\sts1-combatsolver` | `https://github.com/youqing-tju/sts1-combatsolver`; branch **`master`** (not main) |
+| **Reference STS2 CombatSolver** | `C:\Users\22757\Desktop\sts1-combatsolver\reference\sts2-combatsolver` | `https://github.com/Torch1230/CombatSolver`; independent clone, branch `main`, milestone commit `5c773caaec742bc55588bc9ee21c361326a732f0` |
+| **Game root** | `C:\Users\22757\steam\steamapps\common\SlayTheSpire` | Legitimate STS1 installation + ModTheSpire |
+| **Launcher** | `C:\Users\22757\steam\steamapps\common\SlayTheSpire\MTS-launch.cmd` | Launch using this entry point; fully restart after installing a new JAR |
+| **Game JAR** | Main project `lib\desktop-1.0.jar`; source in game root | Verify original-game semantics with javap; untracked |
+| **ModTheSpire JAR** | Main project `lib\ModTheSpire.jar`; source `C:\Users\22757\steam\steamapps\workshop\content\646570\1605060445\ModTheSpire.jar` | Synchronize via `tools/sync-libs.ps1`; untracked |
+| **Live-game logs** | `C:\Users\22757\steam\steamapps\common\SlayTheSpire\solver-logs` | Group by date and build for analysis |
+| **Live-game snapshots** | `C:\Users\22757\steam\steamapps\common\SlayTheSpire\solver-snapshots` | `turn-*.json` and `mismatch/*.json` |
+| **Frozen evidence for this batch** | Main project `runs\2026-11-02-mirror-fidelity` | About 4.9 MB; excluded by `.gitignore`, local only, not on GitHub |
+| **Default build directory** | `C:\Users\22757\.sts1-combatsolver\build` | Not workspace `build/`; parallel agents must configure separate `build.dir` values |
 
-主项目是 Java 8 ModTheSpire mod，只做 Ironclad 战斗层（Act 1–4）。训练、地图、选牌、商店、事件、篝火后置。
-模块固定为 `capture / sim / mirror / search / eval / exec / ui / verify / diag / bootstrap`。
+The main project is a Java 8 ModTheSpire mod limited to the Ironclad combat layer (Acts 1–4). Training, map navigation, card selection, shops, events, and campfires are deferred.
+Modules: `capture / sim / mirror / search / eval / exec / ui / verify / diag / bootstrap`.
 
-## 二、收工基线
+## 2. Milestone baseline
 
-- **功能代码基线**：`8df0d70`；其后 `0683323` 是阶段报告与 handoff 文档提交。最新提交以 `git log -1 --oneline` 为准。
-- **测试**：2026-11-02 收工时重新执行 `./gradlew test --offline`，**822 条全绿，0 failure / 0 error，18 skipped**。
-- **已安装 jar**：`build 1102-210032`。
-- **真机加载边界**：20:38 的游戏进程加载的是旧 `build 142939`；**210032 尚未真机验证**。
-- **GitHub**：默认分支为 `master`。收工时推送本地提交；接班仍先运行 `git status --short --branch` 与 `git log -3 --oneline` 核对。
-- 蓝本目录是独立第三方仓库，不属于主项目提交内容；不要向蓝本仓库推送，也不要把 `reference/` 加进主仓库。
+- **Functional code baseline:** `8df0d70`; `0683323` subsequently committed the milestone report and handoff. Use `git log -1 --oneline` for the actual latest commit.
+- **Tests:** reran `./gradlew test --offline` at the 2026-11-02 milestone: **822 passed, 0 failures / 0 errors, 18 skipped**.
+- **Installed JAR:** `build 1102-210032`.
+- **Live-game loading limit:** the 20:38 game process loaded old `build 142939`; **210032 had not yet been validated in the live game**.
+- **GitHub:** the default branch is `master`. Local commits were pushed at the milestone; verify with `git status --short --branch` and `git log -3 --oneline` when taking over.
+- The reference directory is an independent third-party repository, not part of the main project's commits. Do not push to that repository or add `reference/` to the main repository.
 
-## 三、本阶段已经完成什么
+## 3. Completed work in this milestone
 
-详细交付报告：`docs/reports/2026-11-02-mirror-fidelity-report.md`。
+Detailed delivery report: `docs/reports/2026-11-02-mirror-fidelity-report.md`.
 
-### 3.1 对拍与证据设施
+### 3.1 Shadow/live comparison and evidence infrastructure
 
-- 稳定门纳入 `GameActionManager.currentAction`，删除“90 帧到期强判”。未决只等待/诊断，不制造成真失配。
-- baseline 与出结论统一走 `settled()`，覆盖卡牌飞行；不再用半张状态污染下一次对拍。
-- 完整版本化快照、严格/legacy parser、`MismatchReplayTest`、`ContinuationPairProbeTest`、`SnapshotReplayContractTest` 已落地。
-- 手牌顺序纳入真实差异；选择坐标按 HAND/DISCARD/DRAW/EXHAUST 来源牌堆解析。
-- `ContinuationStamp` 已升级 **v6**：不比较真机侧无法无副作用重建的 `pendingMove` 载荷，使用共同可观测量。
+- Include `GameActionManager.currentAction` in the settlement gate and remove the forced decision after 90 frames. Unsettled states wait or produce diagnostics, not false mismatches.
+- Use `settled()` both for capturing baselines and forming conclusions, including cards in flight. Partial states must no longer contaminate the next comparison.
+- Implement complete versioned snapshots, strict/legacy parsers, `MismatchReplayTest`, `ContinuationPairProbeTest`, and `SnapshotReplayContractTest`.
+- Include hand order in live differences; resolve selection coordinates against the source pile (HAND/DISCARD/DRAW/EXHAUST).
+- Upgrade `ContinuationStamp` to **v6**: omit the `pendingMove` payload from comparison because it cannot be reconstructed on the live side without side effects; use jointly observable fields.
 
-### 3.2 镜像修复
+### 3.2 Mirror fixes
 
-本批按 javap / 原版数据修复：致死仍触发 BeatOfDeath、Heavy Blade 力量倍率入口的 PenNib/Boot、Brutality、Rupture、通用升级、Madness 重抽、Fiend Fire 批消耗、原生 10 张手牌上限、颈环回合清零、整手牌逆序弃牌、玩家减益轮末递减、孢子云死亡联动等。
+Using javap and original game data, fix BeatOfDeath triggering even after lethal damage; PenNib/Boot at the Heavy Blade strength multiplier entry; Brutality; Rupture; general upgrades; Madness rerolls; Fiend Fire batch exhaustion; native 10-card hand cap; Choker reset at turn boundary; whole-hand reverse-order discard; player debuff decrement at round end; and Spore Cloud's death interaction.
 
-**自动化通过不等于真机闭环。** 上述项目多数仍需用 210032 或之后 build 逐项复测。
+**Passing automated tests does not establish a closed loop in the live game.** Most of these items still require individual retests using build 210032 or later.
 
-### 3.3 路线质量与搜索结论
+### 3.3 Plan quality and search findings
 
-- 蓝本 `FinalPlanOrdering` 是 **18 键**，不是旧文档曾写的 17 键；`PotionStrategicCost` 不是独立第 19 键。
-- 188 份旧快照的同配置 A/B（基线 `a2d82b3`）结果：**7 条负→胜、0 条胜→负**；收尾血量总计 -1，不能据此宣称全面降低战损。
-- `BeamWidthProbeTest` 对同一局面跑 135/270/540：首手、路线、结束血量与分数完全相同。该局面在 135 已收敛，**“不爱开能力”不要再靠加宽 beam 治，应查估值与键序**。
+- Reference `FinalPlanOrdering` uses **18 keys**, not 17 as stated in older documents; `PotionStrategicCost` is not a separate 19th key.
+- Matched-configuration A/B across 188 old snapshots (baseline `a2d82b3`): **7 loss-to-win, 0 win-to-loss**; total ending HP changed by -1. This does not establish an overall improvement in HP loss.
+- `BeamWidthProbeTest` ran widths 135/270/540 on the same position: opening action, plan, ending HP, and score were identical. That position had converged at 135. **Investigate valuation and ordering keys rather than widening the beam to address reluctance to play powers.**
 
-## 四、证据边界：不要误读旧数字
+## 4. Evidence limits: do not misread older statistics
 
-1. **旧 build 142939 的真机数据**：138 次对拍中 111 MATCH / 27 MISMATCH（19.6%），22 次 DIFF WAIT，25 次 DEPLOY_REPLAN，`SEARCH_REUSED=0`。
-   这些数字属于旧 build，不是 210032 修复后的结果。
-2. 当轮失配已归因为 baseline 飞行中捕获、账本字段和 stamp 载荷，并分别在 `0d8126e` / `6a7ed38` 修复；**修复效果尚待真机确认**。
-3. 冻结的 221 份 mismatch dump 与 188 份 turn 快照全部缺新 schema 必需字段：
-   `MismatchReplayTest` 为 `replay=0 incomplete_schema=221`，`ContinuationPairProbeTest` 为 `total=0 incomplete_schema=188`。
-   **旧样本不能当 oracle，也不能用于计算续跑命中率。** 不得补默认值、删字段或放宽比较来制造通过。
-4. 真机曾打赢腐化之心（41→55 血）只证明当时能赢，不证明所有镜像与路线质量已闭环。
+1. **Live data from old build 142939:** 111 MATCH / 27 MISMATCH (19.6%) over 138 comparisons, 22 DIFF WAIT, 25 DEPLOY_REPLAN, `SEARCH_REUSED=0`.
+   These are old-build metrics, not results after the 210032 fixes.
+2. The mismatch causes in that round were attributed to in-flight baseline capture, ledger fields, and the stamp payload; fixes were committed in `0d8126e` / `6a7ed38`. **Live validation of those fixes is pending.**
+3. All 221 frozen mismatch dumps and 188 turn snapshots lack required fields of the new schema:
+   `MismatchReplayTest` reports `replay=0 incomplete_schema=221`, and `ContinuationPairProbeTest` reports `total=0 incomplete_schema=188`.
+   **Old samples are not an oracle and must not be used to compute continuation hit rates.** Do not add default values, delete fields, or relax comparison merely to produce passes.
+4. A prior Corrupt Heart win (41→55 HP) demonstrates only that the build won that fight, not that every mirror or plan quality criterion is fully validated.
 
-## 五、下一轮顺序（接班从这里开始）
+## 5. Next iteration (start here)
 
-### 1. 先验证最新 build，不先开新机制
+### 1. Validate the latest build before adding mechanics
 
 ```bash
 ./gradlew test --offline
@@ -75,72 +75,72 @@
 powershell -File tools/install.ps1
 ```
 
-完全退出游戏，再用 `MTS-launch.cmd` 启动。日志必须确认 **`build 1102-210032` 或更新**，打一场至少 5 回合的战斗。
-记录真实 MATCH/MISMATCH/WAIT、DEPLOY_REPLAN、SEARCH_REUSED 与 MISS 首差；不要把 WAIT 算入失配率。
+Exit the game completely and relaunch with `MTS-launch.cmd`. Confirm logs show **`build 1102-210032` or later** and play a fight of at least five turns.
+Record real MATCH/MISMATCH/WAIT, DEPLOY_REPLAN, SEARCH_REUSED, and the first difference for each MISS; exclude WAIT from the mismatch rate.
 
-### 2. 用新样本跑两条探针
+### 2. Run two probes on new samples
 
 ```bash
-./gradlew test --offline -Pexperiments --tests "*MismatchReplayTest" -Dcase=<新dump目录>
-./gradlew test --offline -Pexperiments --tests "*ContinuationPairProbeTest" -DbatchPair=<新快照目录> -Dout=<pair.tsv>
+./gradlew test --offline -Pexperiments --tests "*MismatchReplayTest" -Dcase=<new-dump-directory>
+./gradlew test --offline -Pexperiments --tests "*ContinuationPairProbeTest" -DbatchPair=<new-snapshot-directory> -Dout=<pair.tsv>
 ```
 
-验收要求：
+Acceptance criteria:
 
-- `incomplete_schema` 必须为 0；否则先修采集/schema，不下命中率结论。
-- 续跑命中只数带 `validation=exact_state_text` 的 `SEARCH_REUSED`；按 build/run/combat/from_turn 去重。
-- 同时报告 HIT、state_mismatch、deployment_drift、continuation_missing、manual_divergence。
-- 若仍为 0，按首个精确差异修影子；禁止重同步、冻结、删字段或放宽判等。
+- `incomplete_schema` must be 0; fix capture/schema first if it is not, and do not conclude a hit rate.
+- Count continuation hits only for `SEARCH_REUSED` with `validation=exact_state_text`; deduplicate by build/run/combat/from_turn.
+- Report HIT, state_mismatch, deployment_drift, continuation_missing, and manual_divergence together.
+- If hits remain 0, fix the shadow using the first exact difference. Do not resynchronize, freeze, delete fields, or relax equality.
 
-### 3. 查“不爱开能力”的真实打分原因
+### 3. Investigate the actual valuation reason for reluctance to play powers
 
-沿用 `BeamWidthProbeTest` 与完整候选池，逐项对照蓝本估值、18 键顺序及平手处理。
-先构造能区分候选的样本和 RED，再改实现；不要复活已被推翻的“搜索宽度不足 / open 表过早耗尽 / 强制先开能力牌”旧诊断。
+Use `BeamWidthProbeTest` and the complete candidate pool to compare reference valuation, ordering of all 18 keys, and tie handling.
+Construct a distinguishing sample and a failing test before changing code. Do not revive the disproven diagnoses of insufficient search width, premature open-set exhaustion, or forcibly playing powers first.
 
-### 4. 已登记但未闭环
+### 4. Known items not yet fully validated
 
-- `SpireShield` 死亡清理：`Surrounded` / `BackAttack` 当前未建模，需先按蓝本与 javap 确定对应物。
-- 跨卡 flush 基线锚点（原 Task 5D）：需要更早的原生钩子点，不能用混合态对拍。
-- `AdoptRoute`、`RouteFrozen`、`play_depth`、`PotionRewardOutlook`、琥珀限制、`SolverTheftPolicy.LetEscape` UI 开关仍未做；蓝本没有等价物的不许自造。
+- `SpireShield` death cleanup: `Surrounded` / `BackAttack` are not yet modelled; identify corresponding behavior using the reference and javap.
+- Cross-card flush baseline anchor (original Task 5D): needs an earlier native hook; do not compare mixed states.
+- `AdoptRoute`, `RouteFrozen`, `play_depth`, `PotionRewardOutlook`, Amber restrictions, and the `SolverTheftPolicy.LetEscape` UI switch remain unimplemented. Do not invent equivalents absent from the reference implementation.
 
-## 六、硬规则（违反 = 白干）
+## 6. Strict engineering rules
 
-1. **禁止自创，一切以蓝本为标准复刻；蓝本没有 = 不做。** 先找蓝本实现，理解后只翻译到 STS1 API；不得改变机制、默认值、约束强弱、状态顺序或失败语义。
-2. 既定目标内自主调查、修改、测试、构建、安装、真机验证和本地 commit；事后短报告证据、风险、回退。只有产品语义不兼容取舍、不可逆/外部操作或必须违反硬规则时才问。
-3. **项目不嫌慢，只嫌牌打得臭。** 不得为耗时砍预算、宽度、深度或关闭机制；评估看战损、胜率、收益与路线合理性。
-4. 蓝本复刻以 `docs/research/blueprint-parity.md` 为对照，一次一项并记录源码证据。事实、假设、候选修复、已验证结论分开写。
-5. 游戏语义必须 javap 核实；卡牌文本查 jar 内 localization，升级数值查 `UPGRADE_DESCRIPTION` / `upgrade()`，不凭记忆。
-6. 未知语义显式拒绝（`ActionRejected`），不许静默算错。
-7. 搜索在后台纯数据上进行；真机对象不进后台，执行只在主线程；渲染路径不得每帧 `SimState.capture()`。
-8. 蓝本默认是精确 Continuation：命中续用，miss 归因重算。禁止默认冻结、失配照打、单步剔除或有界 AUTO 等本地例外。
-9. 不新增“无生还路线就交还控制”的闸；停手只保留蓝本已有的 DeathTurn 与 LiveRisk 口径。
-10. 不引入“失配后用实机重建影子”的通道；只逐条消灭根因。
-11. `.ps1` 一律 ASCII-only；Gradle 9.8.2，`options.release=8`，class major=52。
-12. 不使用本机遗留 `mods/SolverMod.jar`、已删的 `sts-solver` / `sts-agent`。
-13. **不自行 push**；只有用户明确要求时才推送。不要删除 `.workbuddy/`、`runs/` 或真机证据。
+1. **Follow the reference implementation; do not invent behavior. If the reference lacks a feature, do not add it.** Locate and understand the implementation before translating it to STS1 APIs. Do not change mechanics, defaults, constraint strength, state ordering, or failure semantics.
+2. Within agreed objectives, independently investigate, edit, test, build, install, validate in the live game, and commit locally. Report evidence, risks, and rollback briefly. Ask only for incompatible product-semantic trade-offs, irreversible/external operations, or necessary exceptions to the strict rules.
+3. **Prioritize the quality of play over speed.** Do not cut budgets, width, depth, or mechanisms merely for latency. Evaluate HP loss, win rate, returns, and plan reasonableness.
+4. Track parity one item at a time against `docs/research/blueprint-parity.md`, with source evidence. Separate facts, hypotheses, candidate fixes, and validated conclusions.
+5. Verify game semantics through javap. Check card text in the JAR's localization files and upgrade values in `UPGRADE_DESCRIPTION` / `upgrade()`, not from memory.
+6. Explicitly reject unknown semantics (`ActionRejected`); never silently compute incorrect results.
+7. Search runs on pure data in the background; live objects never enter background threads. Execute only on the main thread. Do not invoke `SimState.capture()` every frame on the rendering path.
+8. Reference defaults to exact continuation: reuse on hit, identify the cause and recompute on miss. Do not freeze by default, execute mismatched routes, drop individual steps, or introduce local exceptions such as bounded AUTO.
+9. Do not add a "return control when no surviving route exists" gate. Stop only under the reference's DeathTurn and LiveRisk semantics.
+10. Do not rebuild the shadow from the live game after mismatch; eliminate root causes individually.
+11. Keep all `.ps1` files ASCII-only. Gradle 9.8.2, `options.release=8`, class major version 52.
+12. Do not use the old local `mods/SolverMod.jar` or removed `sts-solver` / `sts-agent`.
+13. **Do not push without an explicit user request.** Do not delete `.workbuddy/`, `runs/`, or live-game evidence.
 
-## 七、关键文件
+## 7. Key files
 
-| 文件 | 用途 |
+| File | Purpose |
 |---|---|
-| `docs/reports/2026-11-02-mirror-fidelity-report.md` | 本阶段完整交付报告、提交清单、A/B 与真机数据 |
-| `docs/research/blueprint-parity.md` | 蓝本逐项复刻对照与来源审计 |
-| `docs/research/mechanics-reference.md` | 原版机制与 javap 证据 |
-| `记录.txt` | 项目工程经验与踩坑记录 |
-| `src/main/java/io/github/youqing/sts1solver/search/BeamSolver.java` | 搜索、候选池、最终选择 |
-| `src/main/java/io/github/youqing/sts1solver/search/Score.java` | 估值；能力牌时机调查入口之一 |
-| `src/main/java/io/github/youqing/sts1solver/search/ContinuationStamp.java` | 当前 v6 精确续跑戳 |
-| `src/main/java/io/github/youqing/sts1solver/sim/SimState.java` | 影子状态、capture、diff、JSON |
-| `src/main/java/io/github/youqing/sts1solver/sim/CombatFlow.java` | 回合流程与原生时序镜像 |
-| `src/main/java/io/github/youqing/sts1solver/verify/ShadowTracker.java` | 稳定对拍与失配落盘 |
-| `src/main/java/io/github/youqing/sts1solver/verify/AutoPilot.java` | 主线程执行、重算与续跑 |
-| `src/test/java/io/github/youqing/sts1solver/search/BeamWidthProbeTest.java` | 固定局面宽度对照 |
-| `src/test/java/io/github/youqing/sts1solver/search/MismatchReplayTest.java` | 新 mismatch dump 严格回放 |
-| `src/test/java/io/github/youqing/sts1solver/search/ContinuationPairProbeTest.java` | 相邻回合精确续跑配对 |
+| `docs/reports/2026-11-02-mirror-fidelity-report.md` | Full milestone report, commit list, A/B and live data |
+| `docs/research/blueprint-parity.md` | Per-feature reference parity and source audit |
+| `docs/research/mechanics-reference.md` | Original game mechanics and javap evidence |
+| `记录.txt` | Engineering lessons and pitfalls |
+| `src/main/java/io/github/youqing/sts1solver/search/BeamSolver.java` | Search, candidate pool, final selection |
+| `src/main/java/io/github/youqing/sts1solver/search/Score.java` | Valuation; one starting point for power timing investigation |
+| `src/main/java/io/github/youqing/sts1solver/search/ContinuationStamp.java` | Current v6 precise continuation stamp |
+| `src/main/java/io/github/youqing/sts1solver/sim/SimState.java` | Shadow state, capture, diff, JSON |
+| `src/main/java/io/github/youqing/sts1solver/sim/CombatFlow.java` | Turn flow and native timing mirror |
+| `src/main/java/io/github/youqing/sts1solver/verify/ShadowTracker.java` | Stable comparison and mismatch persistence |
+| `src/main/java/io/github/youqing/sts1solver/verify/AutoPilot.java` | Main-thread execution, replanning, continuation |
+| `src/test/java/io/github/youqing/sts1solver/search/BeamWidthProbeTest.java` | Fixed-position width comparison |
+| `src/test/java/io/github/youqing/sts1solver/search/MismatchReplayTest.java` | Strict replay of new mismatch dumps |
+| `src/test/java/io/github/youqing/sts1solver/search/ContinuationPairProbeTest.java` | Exact adjacent-turn continuation pairing |
 
-## 八、回退与仓库边界
+## 8. Rollback and repository scope
 
-- 本批代码回退见阶段报告 §七；不要把文档提交混入功能回退。
-- `lib/*.jar`、`reference/`、`runs/`、日志、快照、本机 `local.properties` 均不入主仓库。
-- 新卡接入先跑 `python tools/audit_registry.py`。
-- 收工文档提交后应保持工作区干净；若接班看到改动，先辨认来源，不要直接 reset 或删除。
+- See Section 7 of the milestone report for code rollback. Do not mix documentation commits into functional rollback.
+- `lib/*.jar`, `reference/`, `runs/`, logs, snapshots, and local `local.properties` are excluded from the main repository.
+- Run `python tools/audit_registry.py` before integrating new cards.
+- The working tree should be clean after committing milestone documentation. If changes exist when taking over, identify their origins before resetting or deleting anything.
