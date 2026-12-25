@@ -1,21 +1,21 @@
-# 构建产物
+# Build artifacts
 build/
 out/
 *.jar
 
-# 从游戏目录同步的第三方依赖（不入库）
+# Third-party dependencies synchronized from the game (untracked)
 lib/*.jar
 lib/*.dll
 
-# 本机配置
+# Local configuration
 local.properties
 
-# 运行期产物
+# Runtime artifacts
 logs/
 trace/
 runs/
 *.log
-# 对拍失配落盘（真机/测试运行时生成）
+# Shadow/live mismatch dumps (generated during live play or tests)
 solver-snapshots/
 solver-data/
 
@@ -24,20 +24,20 @@ solver-data/
 .vscode/
 *.iml
 
-# Python（后期训练侧）
+# Python (future training stage)
 __pycache__/
 *.pyc
 .venv/
 
-# WorkBuddy 工作区数据（不随仓库发布）
+# WorkBuddy workspace data (not distributed)
 .workbuddy/
 
 # Gradle
 .gradle/
 
-# Gradle wrapper 的 jar 必须入库（上面的 *.jar 会误伤）
+# Track the Gradle wrapper JAR despite the *.jar exclusion above
 !gradle/wrapper/gradle-wrapper.jar
 
-# 蓝本参考仓库（本地 clone，不纳入版本库）
+# Reference implementation (local clone, excluded from version control)
 reference/
 .tmp-loc/

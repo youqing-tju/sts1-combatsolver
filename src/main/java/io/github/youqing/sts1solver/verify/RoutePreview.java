@@ -133,7 +133,7 @@ public final class RoutePreview {
         }
 
         private static String label(RouteStep step) {
-            return (step.potion ? "药·" : "") + shortName(step.cardKey);
+            return (step.potion ? "Potion·" : "") + shortName(step.cardKey);
         }
     }
 

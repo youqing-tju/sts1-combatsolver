@@ -52,13 +52,13 @@ public final class PotionStrategyRows {
         /** 展示文案：原快照行 + 当前指令 + 可点提示。 */
         public String label() {
             if (!searchable) {
-                return text + " · 无控件";
+                return text + " · No control";
             }
             String suffix;
             if (locked) {
-                suffix = " · " + directive.label() + "（AUTO 执行中，锁定）";
+                suffix = " · " + directive.label() + " (AUTO locked)";
             } else {
-                suffix = " · " + directive.label() + "（点击：" + nextName(directive) + "）";
+                suffix = " · " + directive.label() + " (Click: " + nextName(directive) + ")";
             }
             return text + suffix;
         }

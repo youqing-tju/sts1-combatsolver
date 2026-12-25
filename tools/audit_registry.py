@@ -24,7 +24,7 @@ JAR = Path(r"C:/Users/22757/steam/steamapps/common/SlayTheSpire/desktop-1.0.jar"
 REGISTRY = ROOT / "src/main/java/io/github/youqing/sts1solver/mirror/MirrorRegistry.java"
 EFFECTS = ROOT / "src/main/java/io/github/youqing/sts1solver/mirror/Effects.java"
 
-# 「Exhaust」出现在这些句式里只是效果描述，不代表这张牌自己消耗
+# In these patterns, Exhaust describes an effect rather than the card itself exhausting.
 EXHAUST_EFFECT_PATTERNS = [
     r"Exhaust 1 card", r"Exhaust all", r"Whenever .*Exhaust", r"If this card is Exhausted",
     r"and Exhaust it", r"Exhaust it\.", r"When you play a Skill, Exhaust",
@@ -45,7 +45,7 @@ def registered():
 
 
 def description(texts, key):
-    """升级态要用 UPGRADE_DESCRIPTION —— 有些牌升级后不再消耗（发现+ 就是）。"""
+    """Use UPGRADE_DESCRIPTION for upgraded cards; some no longer Exhaust when upgraded (e.g. Discovery+)."""
     base = key[:-1] if key.endswith("+") else key
     entry = texts.get(base) or {}
     if key.endswith("+"):
@@ -57,7 +57,7 @@ def main():
     texts = load_texts()
     plain, exhaust = registered()
 
-    print("== Exhaust 标记 ==")
+    print("== Exhaust registration ==")
     bad = 0
     for key in sorted(plain):
         desc = description(texts, key)
@@ -65,12 +65,12 @@ def main():
             continue
         if any(re.search(p, desc) for p in EXHAUST_EFFECT_PATTERNS):
             continue
-        print("  ✗ %-24s 卡面写了 Exhaust，却注册成普通牌" % key)
+        print("  ✗ %-24s card text says Exhaust, but the registry treats it as a normal card" % key)
         bad += 1
-    print("  问题 %d 处" % bad)
+    print("  %d issues" % bad)
 
     print()
-    print("== 费用作用域（this turn vs this combat）==")
+    print("== Cost scope (this turn vs this combat)==")
     effects = EFFECTS.read_text(encoding="utf-8")
     uses_turn = "withCostForTurn" in effects
     scope_bad = 0
@@ -78,9 +78,9 @@ def main():
         desc = description(texts, key)
         if "costs 0 this turn" in desc or "to 1 this turn" in desc:
             if not uses_turn:
-                print("  ✗ %-24s 卡面是「本回合」，但效果层没用 withCostForTurn" % key)
+                print("  ✗ %-24s the card text says this turn, but effects do not use withCostForTurn" % key)
                 scope_bad += 1
-    print("  问题 %d 处" % scope_bad)
+    print("  %d issues" % scope_bad)
 
     return 1 if (bad or scope_bad) else 0
 

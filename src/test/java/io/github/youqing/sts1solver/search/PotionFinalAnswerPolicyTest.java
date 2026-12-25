@@ -108,7 +108,7 @@ class PotionFinalAnswerPolicyTest {
                 "满足不了 Force 必须抛专用异常，不是返回 null");
         assertTrue(thrown.getMessage().contains("FairyPotion@0"),
                 "文案要说清是哪一格哪瓶：" + thrown.getMessage());
-        assertTrue(thrown.getMessage().contains("指定药水必须使用"),
+        assertTrue(thrown.getMessage().contains("Required potion must be used"),
                 "文案要对应蓝本第一档：" + thrown.getMessage());
         // 旧的 lastPolicySatisfied/lastPolicyViolation 随「先选一条再复核」一起删掉了：
         // 现在没合格候选就在 FinalPlanOrdering 里直接抛，文案本身就带强制清单。
@@ -132,7 +132,7 @@ class PotionFinalAnswerPolicyTest {
         PotionPolicyUnsatisfiedException thrown = assertThrows(
                 PotionPolicyUnsatisfiedException.class,
                 () -> solver.bestFirstAction(root.copy()));
-        assertTrue(thrown.getMessage().contains("至少使用一瓶"), thrown.getMessage());
+        assertTrue(thrown.getMessage().contains("at least one potion"), thrown.getMessage());
     }
 
     @Test

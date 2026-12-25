@@ -35,10 +35,10 @@ public final class SolverConfig {
      * 「计算尚未彻底穷尽，已达到节点上限」）。
      */
     public enum Budget {
-        LOW("低", 45, 60_000, 24, 60_000),
-        MEDIUM("中", 60, 120_000, 32, 120_000),
-        HIGH("高", 90, 250_000, 48, 180_000),
-        VERY_HIGH("极高", 135, 500_000, 72, 300_000);
+        LOW("Low", 45, 60_000, 24, 60_000),
+        MEDIUM("Medium", 60, 120_000, 32, 120_000),
+        HIGH("High", 90, 250_000, 48, 180_000),
+        VERY_HIGH("Very High", 135, 500_000, 72, 300_000);
 
         public final String label;
         public final int beamWidth;

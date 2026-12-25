@@ -171,7 +171,7 @@ def emit_class(class_name, rows, doc):
 /**
  * %s
  *
- * <p>由 {@code tools/gen_card_pools.py} 从 {@code desktop-1.0.jar} 的字节码生成，不要手改。
+ * <p>Generated from {@code desktop-1.0.jar} bytecode by {@code tools/gen_card_pools.py}; do not edit manually.
  */
 public final class %s {
 
@@ -233,7 +233,7 @@ def main():
         print("%s: %d declared, %d in pool (dropped HEALING: %s)"
               % (target, len(rows), len(pool), ", ".join(dropped) or "-"))
 
-        doc = ("%s —— 由字节码生成。\n *\n * <p>顺序 = {@code CardLibrary} 的声明顺序（= {@code srcXxxCardPool} 的真实排列），\n * 并剔除带 {@code CardTags.HEALING} 的牌 —— 随机取牌用的是\n * {@code list.get(rng.random(size - 1))}，顺序和长度错一个下标就全错。"
+        doc = ("%s - generated from bytecode.\n *\n * <p>Order follows {@code CardLibrary} declaration order (the actual ordering of {@code srcXxxCardPool}).\n * Cards tagged {@code CardTags.HEALING} are excluded. Random draws use\n * {@code list.get(rng.random(size - 1))}; any index mismatch in ordering or length breaks the mapping."
                % target)
         out[target] = emit_class(target, pool, doc)
         out[target + "_raw"] = rows

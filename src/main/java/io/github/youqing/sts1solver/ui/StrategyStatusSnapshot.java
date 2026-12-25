@@ -143,7 +143,7 @@ public final class StrategyStatusSnapshot {
             slots.add(new PotionSlotView(i + 1, id, text, Potions.canUse(id)));
         }
         if (empty > 0) {
-            out.add("药空槽 ×" + empty);
+            out.add("Empty potion slots ×" + empty);
         }
     }
 
@@ -151,27 +151,27 @@ public final class StrategyStatusSnapshot {
         if (!Potions.canUse(id)) {
             // 被动药（瓶中仙子）：原版 canUse() 直接 false，点不动。
             // 🔴 不能显示默认 9 HP 门槛 —— 那会让人以为「喝掉它能省 9 血」。
-            return "药[" + slot + "] " + id + " · 被动 · 无主动使用门槛";
+            return "Potion[" + slot + "] " + id + " · Passive · No active-use threshold";
         }
         String shape;
         if (Potions.needsTarget(id)) {
-            shape = "主动/目标";
+            shape = "Active/target";
         } else if (Potions.needsChoice(id)) {
-            shape = "主动/选牌";
+            shape = "Active/choice";
         } else {
-            shape = "主动";
+            shape = "Active";
         }
-        return "药[" + slot + "] " + id + " · " + shape
-                + " · 门槛 " + PotionValuation.strategicHpCost(id) + " HP";
+        return "Potion[" + slot + "] " + id + " · " + shape
+                + " · Threshold " + PotionValuation.strategicHpCost(id) + " HP";
     }
 
     // ------------------------------------------------------------------ 遗物
 
     private static void appendRelics(SimState state, List<String> out) {
         if (state.relics.isEmpty()) {
-            out.add("遗物 无");
+            out.add("Relics: none");
         } else {
-            StringBuilder sb = new StringBuilder("遗物 ");
+            StringBuilder sb = new StringBuilder("Relics: ");
             boolean first = true;
             for (java.util.Map.Entry<String, Integer> e : state.relics.entrySet()) {
                 if (!first) {
@@ -186,7 +186,7 @@ public final class StrategyStatusSnapshot {
         // 这是诊断，不是蓝本的「遗物目标策略」。
         List<String> missing = Coverage.unmirroredRelics(state);
         if (missing != null && !missing.isEmpty()) {
-            StringBuilder sb = new StringBuilder("未镜像遗物 ")
+            StringBuilder sb = new StringBuilder("Unmirrored relics: ")
                     .append(missing.size()).append(": ");
             for (int i = 0; i < missing.size(); i++) {
                 if (i > 0) {
@@ -201,7 +201,7 @@ public final class StrategyStatusSnapshot {
     // ------------------------------------------------------------------ 成长
 
     private static void appendGrowth(SimState state, List<String> out) {
-        StringBuilder sb = new StringBuilder("成长 hp/max ")
+        StringBuilder sb = new StringBuilder("Growth HP/max ")
                 .append(state.hp).append('/').append(state.maxHp);
         int shown = 0;
         for (String power : GROWTH_POWERS) {
@@ -213,7 +213,7 @@ public final class StrategyStatusSnapshot {
             shown++;
         }
         if (shown == 0) {
-            sb.append(" · 无关键成长层数");
+            sb.append(" · No key growth stacks");
         }
         out.add(sb.toString());
     }

@@ -9,9 +9,9 @@ plugins {
 group = "io.github.youqing"
 version = "0.0.1"
 
-// 构建输出默认放在工作区之外：本机有外部索引进程会锁住工作区里的测试报告文件，
-// 导致 Gradle 无法覆盖旧报告而构建失败（详见 docs/dev-notes.md）。
-// 可用 local.properties 的 build.dir 覆盖。
+// Build output defaults outside the workspace: an external indexing process locks test reports in the workspace,
+// causing Gradle to fail when overwriting old reports (see docs/dev-notes.md).
+// Override this using build.dir in local.properties.
 val localProps = Properties().apply {
     val f = file("local.properties")
     if (f.exists()) {
@@ -26,12 +26,12 @@ repositories {
     mavenCentral()
 }
 
-// 每次构建生成一个时间戳常量，运行时会打进日志和面板。
-// 目的：判断「游戏里跑的是不是最新包」不该靠比对文件时间，版本要能自证。
+// Generate a timestamp constant on each build, displayed in runtime logs and the panel.
+// Purpose: the running version should identify itself, without comparing file timestamps.
 val stampDir = layout.buildDirectory.dir("generated/buildstamp")
 val generateBuildStamp = tasks.register("generateBuildStamp") {
     outputs.dir(stampDir)
-    // 每次构建都重新生成：否则 Gradle 判定 up-to-date，两个不同的包会共用同一个时间戳
+    // Regenerate every build; otherwise Gradle may consider it up-to-date and two distinct JARs share a timestamp.
     outputs.upToDateWhen { false }
     doLast {
         val file = stampDir.get().file("io/github/youqing/sts1solver/BuildStamp.java").asFile
@@ -50,7 +50,7 @@ sourceSets.main {
     java.srcDir(generateBuildStamp)
 }
 
-// 第三方编译依赖：从游戏目录同步到 lib/（见 tools/sync-libs.ps1），不入库
+// Third-party compile dependencies: sync from the game directory into lib/ (see tools/sync-libs.ps1); untracked.
 dependencies {
     implementation(fileTree("lib") { include("*.jar") })
 
@@ -59,7 +59,7 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-// 游戏运行在 JRE 8 上，产物必须是 class 版本 52
+// The game runs on JRE 8; class version must be 52.
 tasks.withType<JavaCompile>().configureEach {
     options.release.set(8)
     options.encoding = "UTF-8"
@@ -68,24 +68,24 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.test {
     useJUnitPlatform()
-    // HTML 报告在本机会被外部索引进程占用句柄，导致 Gradle 无法清理旧报告而构建失败。
-    // 只保留 JUnit XML（CI 与脚本都用它），需要人读时再临时打开 HTML。
+    // An external indexing process locks HTML reports locally, preventing Gradle from removing old reports.
+    // Retain JUnit XML (used by CI and scripts); enable HTML temporarily for human reading.
     reports.html.required.set(false)
     reports.junitXml.required.set(true)
-    // 回合重放探针（TurnReplayProbeTest）：gradlew test -Dreplay=<snapshot.json>
-    // 批量快照探针（SnapshotBatchProbeTest）：gradlew test -Dbatch=<snapshot dir>
-    // Gradle 不会把命令行 -D 自动转给测试 JVM，这里显式转发。
+    // Turn replay probe (TurnReplayProbeTest): gradlew test -Dreplay=<snapshot.json>
+    // Batch snapshot probe (SnapshotBatchProbeTest): gradlew test -Dbatch=<snapshot dir>
+    // Gradle does not automatically forward command-line -D properties to the test JVM; forward them explicitly.
     providers.systemProperty("replay").orNull?.let { systemProperty("replay", it) }
     providers.systemProperty("batch").orNull?.let { systemProperty("batch", it) }
-    // 批量探针的可选参数：-Dout=<tsv 落盘路径>（paired A/B 基线）、-Dlimit=<n>（冒烟）。
+    // Optional batch-probe arguments: -Dout=<tsv output path> (paired A/B baseline), -Dlimit=<n> (smoke run).
     providers.systemProperty("out").orNull?.let { systemProperty("out", it) }
     providers.systemProperty("limit").orNull?.let { systemProperty("limit", it) }
-    // 失配回放：-Dcase=<dump 文件或目录>。用于「修完根因后重放真机稳定样本」。
+    // Mismatch replay: -Dcase=<dump file or directory>. Replay settled live-game samples after fixing root causes.
     providers.systemProperty("case").orNull?.let { systemProperty("case", it) }
-    // 离线段对：-DbatchPair=<冻结快照目录>（严格相邻回合 continuation 配对）。
+    // Offline trajectory pairs: -DbatchPair=<frozen snapshot directory> (strict adjacent-turn continuation pairing).
     providers.systemProperty("batchPair").orNull?.let { systemProperty("batchPair", it) }
-    // 离线实验（@Disabled 的那些）靠这个开关打开：gradle test -Pexperiments
-    // 这样不用改源码就能跑 A/B，也就不会出现「忘了把 @Disabled 加回去」。
+    // Enable offline experiments (those marked @Disabled) with gradle test -Pexperiments.
+    // This runs A/B comparisons without editing sources, avoiding forgotten @Disabled annotations.
     if (project.hasProperty("experiments")) {
         filter {
             includeTestsMatching("*ScoreAbTest*")

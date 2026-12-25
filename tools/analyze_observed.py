@@ -17,7 +17,7 @@ from pathlib import Path
 
 FIELD = re.compile(r"^(?P<key>[a-zA-Z0-9_.\[\]]+): (?P<before>.*) vs (?P<after>.*)$")
 
-# 只看能表达"这张牌做了什么"的字段，手牌顺序/弃牌堆下标之类的噪声全部丢掉
+# Keep fields describing what the card did; discard noise such as hand order and discard-pile indexes.
 INTERESTING = (
     "monsters[",
     "block",
@@ -97,13 +97,13 @@ def main():
                 if b is not None and a is not None:
                     entry["energy"][b - a] += 1
 
-    lines = ["# 观察样本汇总（自动生成）", "",
-             f"- 输入：`{src}`",
-             f"- 记录条数：**{total}**",
-             f"- 不同卡牌：**{len(per_card)}**", "",
-             "> 数据来自 AUTO 打未镜像牌时记录的前后状态差；手牌顺序等噪声已过滤。",
-             "> 用途：写镜像时的第一手期望值，以及判断某张牌的效果是否单一。", "",
-             "| 卡牌 | 次数 | 观测伤害 | 观测格挡 | 观测状态 | 能量变化 |",
+    lines = ["# Observed Samples Summary (generated)", "",
+             f"- Input: `{src}`",
+             f"- Record count: **{total}**",
+             f"- Distinct cards: **{len(per_card)}**", "",
+             "> Data comes from before/after state differences while AUTO plays unmirrored cards; noise such as hand order is filtered.",
+             "> Purpose: derive first-hand expected values for mirrors and identify whether a card has a single effect.", "",
+             "| Card | Count | Observed damage | Observed Block | Observed state | Energy change |",
              "|---|---|---|---|---|---|"]
     for card, e in sorted(per_card.items(), key=lambda kv: -kv[1]["n"]):
         dmg = ", ".join(f"{k}×{v}" for k, v in e["dmg"].most_common(3)) or "—"

@@ -1360,7 +1360,7 @@ public final class BeamSolver {
             SearchNode next = replayPrefixAction(node, action);
             if (next == null) {
                 throw new IllegalStateException(
-                        "最终路线回放第 " + actionIndex + " 步走不通：" + action);
+                        "Final plan replay failed at step " + actionIndex + ": " + action);
             }
             node = next;
             capture.observe(actionIndex, node.state);

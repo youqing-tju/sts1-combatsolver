@@ -60,9 +60,9 @@ class NoSurvivingRouteTest {
     @Test
     void noticeSaysWhyAndWhichTurn() {
         String text = AutoPilot.deathNotice(5);
-        assertTrue(text.contains("预计死亡"), text);
-        assertTrue(text.contains("第 5 回合"), "要说清是哪一回合：" + text);
-        assertTrue(text.contains("交还"), "要让用户知道操作权回来了：" + text);
+        assertTrue(text.contains("death predicted"), text);
+        assertTrue(text.contains("Turn 5"), "要说清是哪一回合：" + text);
+        assertTrue(text.contains("control returned"), "要让用户知道操作权回来了：" + text);
     }
 
     @Test

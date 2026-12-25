@@ -138,18 +138,18 @@ public final class EndTurnProbe {
                                   int cardQueue, int actions, int hand) {
         if (queued && !ending) {
             if (cardQueue > 0) {
-                return "<- 本帧 cardQueue 非空，endTurn() 尚未启动（会等到队列清空）";
+                return "<- cardQueue is nonempty this frame; endTurn() waits for the queue to drain";
             }
             if (actions > 0) {
-                return "<- 本帧 actions 非空，endTurn() 尚未启动";
+                return "<- actions is nonempty this frame; endTurn() has not started";
             }
             if (control) {
-                return "<- 本帧 hasControl=true，endTurn() 尚未启动";
+                return "<- hasControl=true this frame; endTurn() has not started";
             }
-            return "<- 条件已满足，下一帧应变 ending=1";
+            return "<- Conditions met; ending should become 1 next frame";
         }
         if (ending) {
-            return "<- endTurn() 已启动（这一帧的回合末效果该结算了）";
+            return "<- endTurn() started; end-turn effects should resolve this frame";
         }
         return "";
     }

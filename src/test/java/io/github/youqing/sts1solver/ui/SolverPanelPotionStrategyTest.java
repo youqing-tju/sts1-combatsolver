@@ -61,13 +61,13 @@ class SolverPanelPotionStrategyTest {
         assertTrue(row.searchable);
         assertTrue(row.clickable());
         assertTrue(row.label().contains("Smart"), "默认档位要显示出来：" + row.label());
-        assertTrue(row.label().contains("点击：Disabled"), "要点明下一档是谁：" + row.label());
+        assertTrue(row.label().contains("Click: Disabled"), "要点明下一档是谁：" + row.label());
 
         // 遗物/成长仍然是纯文本行，不在这批控件里
         for (String line : snap.otherLines()) {
-            assertFalse(line.contains("药["), "药水行不该混进只读区：" + line);
+            assertFalse(line.contains("Potion["), "药水行不该混进只读区：" + line);
         }
-        assertTrue(snap.otherLines().stream().anyMatch(l -> l.startsWith("遗物")));
+        assertTrue(snap.otherLines().stream().anyMatch(l -> l.startsWith("Relics")));
     }
 
     @Test
@@ -80,7 +80,7 @@ class SolverPanelPotionStrategyTest {
         PotionStrategyRows.Row row = rows.get(0);
         assertFalse(row.searchable, "瓶中仙子是被动药水");
         assertFalse(row.clickable(), "被动药水没有可用控件");
-        assertTrue(row.label().contains("无控件"), "要明说没有控件，而不是「点了没反应」：" + row.label());
+        assertTrue(row.label().contains("No control"), "要明说没有控件，而不是「点了没反应」：" + row.label());
     }
 
     @Test
@@ -91,7 +91,7 @@ class SolverPanelPotionStrategyTest {
 
         PotionStrategyRows.Row row = rows.get(0);
         assertFalse(row.clickable(), "AUTO 执行中必须锁定");
-        assertTrue(row.label().contains("锁定"), "锁定要说出来：" + row.label());
+        assertTrue(row.label().contains("locked"), "锁定要说出来：" + row.label());
     }
 
     @Test

@@ -1,4 +1,4 @@
-未覆盖且带钩子：
+Uncovered relics with hooks:
   Abacus                 id=TheAbacus                onShuffle
   Akabeko                id=Akabeko                  atBattleStart
   AncientTeaSet          id=Ancient Tea Set          atPreBattle,atTurnStart
@@ -104,6 +104,6 @@
   deprecated/DEPRECATEDYin id=Yin                      onUseCard
   deprecated/DerpRock    id=Derp Rock                atPreBattle
 
-未覆盖且无钩子： BloodyIdol CeramicFish ChampionsBelt DarkstonePeriapt DreamCatcher FrozenEye GoldPlatedCables GoldenEye GoldenIdol HandDrill HolyWater JuzuBracelet Matryoshka MealTicket NinjaScroll NlothsGift NlothsMask OddMushroom Omamori PaperCrane PeacePipe PrayerWheel PureWater QuestionCard RedCirclet RegalPillow Shovel SingingBowl SneckoSkull SpiritPoop StrangeSpoon StrikeDummy Test1 Tingsha Toolbox ToughBandages VioletLotus WhiteBeast WingBoots WristBlade deprecated/DEPRECATED_DarkCore
+Uncovered relics without hooks: BloodyIdol CeramicFish ChampionsBelt DarkstonePeriapt DreamCatcher FrozenEye GoldPlatedCables GoldenEye GoldenIdol HandDrill HolyWater JuzuBracelet Matryoshka MealTicket NinjaScroll NlothsGift NlothsMask OddMushroom Omamori PaperCrane PeacePipe PrayerWheel PureWater QuestionCard RedCirclet RegalPillow Shovel SingingBowl SneckoSkull SpiritPoop StrangeSpoon StrikeDummy Test1 Tingsha Toolbox ToughBandages VioletLotus WhiteBeast WingBoots WristBlade deprecated/DEPRECATED_DarkCore
 
-总遗物类： 190  已登记： 45
+Total relic classes: 190  Registered: 45

@@ -355,13 +355,13 @@ public final class FinalPlanOrdering {
     private static String describeEmptyPool(Params params) {
         if (params.enforcePotionDirectives && params.hasForcedDirectives) {
             // 蓝本 FinalPlanOrdering.cs:275-277：第一档文案带强制清单，玩家才知道是哪一瓶没打成。
-            return "指定药水必须使用，但搜索没有找到可执行路线："
+            return "Required potion must be used, but search found no executable plan: "
                     + params.forcedUsesDescription + "。";
         }
         if (params.potionPolicy == SolverPotionPolicy.REQUIRE_AT_LEAST_ONE) {
-            return "本场药水策略要求至少使用一瓶，但搜索没有找到可执行的用药路线。";
+            return "Current potion strategy requires at least one potion, but search found no executable potion plan.";
         }
-        return "本场药水策略没有可执行路线。";
+        return "Current potion strategy has no executable plan.";
     }
 
     /** 算出这条候选的全部派生量。纯函数，不碰任何全局状态。 */

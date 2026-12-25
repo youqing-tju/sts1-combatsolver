@@ -141,9 +141,9 @@ public final class CombatCapture {
 
             List<String> noisyRelics = Coverage.unmirroredRelics(state);
             if (!noisyRelics.isEmpty()) {
-                Trace.warn("RELIC 未镜像的遗物 " + noisyRelics.size() + " " + noisyRelics
-                        + " —— 它们的战斗内触发会让后面的 diff 变成噪声，"
-                        + "要干净的验证数据请用「只有起手牌组 + 无触发遗物」的开局");
+                Trace.warn("RELIC Unmirrored relics " + noisyRelics.size() + " " + noisyRelics
+                        + " - Their in-combat triggers introduce noise into later diffs. "
+                        + "For clean verification data, start with only the starter deck and relics without combat triggers.");
             }
 
             Trace.info("RNG " + RngForkProbe.run());

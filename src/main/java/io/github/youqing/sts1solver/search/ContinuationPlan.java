@@ -159,27 +159,27 @@ public final class ContinuationPlan {
             }
             if (actionIndex != expected.endTurnStepIndex) {
                 throw new IllegalStateException(
-                        "续用回放越过预期稳定边界：action=" + actionIndex
+                        "Continuation replay passed the expected settled boundary: action=" + actionIndex
                                 + " expected=" + expected.endTurnStepIndex
                                 + " turn=" + expected.startTurnNumber);
             }
             if (predicted == null) {
                 throw new IllegalStateException(
-                        "续用回放抵达边界却没有状态：action=" + actionIndex);
+                        "Continuation replay reached the boundary without a state: action=" + actionIndex);
             }
             if (predicted.hp <= 0) {
                 throw new IllegalStateException(
-                        "续用回放抵达边界时玩家已死：action=" + actionIndex
+                        "Player is dead at the continuation replay boundary: action=" + actionIndex
                                 + " turn=" + predicted.turn + " hp=" + predicted.hp);
             }
             if (SearchNode.noAliveMonster(predicted)) {
                 throw new IllegalStateException(
-                        "续用回放抵达边界时敌人已全灭：action=" + actionIndex
+                        "All enemies are dead at the continuation replay boundary: action=" + actionIndex
                                 + " turn=" + predicted.turn);
             }
             if (predicted.turn != expected.startTurnNumber) {
                 throw new IllegalStateException(
-                        "续用回放回合号与边界不一致：action=" + actionIndex
+                        "Continuation replay turn number does not match the boundary: action=" + actionIndex
                                 + " expected=T" + expected.startTurnNumber
                                 + " actual=T" + predicted.turn);
             }
@@ -191,7 +191,7 @@ public final class ContinuationPlan {
         public ContinuationPlan complete() {
             if (captured.size() != boundaries.size()) {
                 throw new IllegalStateException(
-                        "最终路线回放缺少预期续用边界：captured=" + captured.size()
+                        "Final plan replay lacks the expected continuation boundary: captured=" + captured.size()
                                 + "/" + boundaries.size() + " boundaries=" + boundaries);
             }
             return captured.isEmpty() ? EMPTY : new ContinuationPlan(captured);

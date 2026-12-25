@@ -16,7 +16,7 @@ public final class Probe {
             boolean found = zf.getEntry(entry) != null;
             System.out.println("[probe] " + (found ? "found   " : "MISSING ") + entry + "  <- " + jar);
             if (!found) {
-                throw new IllegalStateException("缺少类：" + entry + " in " + jar);
+                throw new IllegalStateException("Missing class: " + entry + " in " + jar);
             }
         } finally {
             zf.close();

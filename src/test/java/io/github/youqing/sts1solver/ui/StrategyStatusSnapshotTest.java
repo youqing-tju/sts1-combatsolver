@@ -18,10 +18,10 @@ class StrategyStatusSnapshotTest {
         StrategyStatusSnapshot view = StrategyStatusSnapshot.from(s);
 
         assertTrue(view.lines().contains(
-                "药[1] Fire Potion · 主动/目标 · 门槛 9 HP"));
+                "Potion[1] Fire Potion · Active/target · Threshold 9 HP"));
         assertTrue(view.lines().contains(
-                "药[2] Fruit Juice · 主动 · 门槛 18 HP"));
-        assertTrue(view.lines().contains("药空槽 ×1"));
+                "Potion[2] Fruit Juice · Active · Threshold 18 HP"));
+        assertTrue(view.lines().contains("Empty potion slots ×1"));
     }
 
     @Test
@@ -32,8 +32,8 @@ class StrategyStatusSnapshotTest {
         StrategyStatusSnapshot view = StrategyStatusSnapshot.from(s);
 
         assertTrue(view.lines().contains(
-                "药[1] FairyPotion · 被动 · 无主动使用门槛"));
-        assertFalse(view.lines().get(0).contains("门槛 9 HP"));
+                "Potion[1] FairyPotion · Passive · No active-use threshold"));
+        assertFalse(view.lines().get(0).contains("Threshold 9 HP"));
     }
 
     @Test
@@ -42,7 +42,7 @@ class StrategyStatusSnapshotTest {
         s.potions.add("PowerPotion");
 
         assertTrue(StrategyStatusSnapshot.from(s).lines().contains(
-                "药[1] PowerPotion · 主动/选牌 · 门槛 9 HP"));
+                "Potion[1] PowerPotion · Active/choice · Threshold 9 HP"));
     }
 
     @Test
@@ -57,10 +57,10 @@ class StrategyStatusSnapshotTest {
         StrategyStatusSnapshot view = StrategyStatusSnapshot.from(s);
         String all = String.join("\n", view.lines());
 
-        assertTrue(view.lines().contains("药[1] DistilledChaos · 主动 · 门槛 9 HP"));
-        assertTrue(view.lines().contains("药空槽 ×2"));
-        assertFalse(all.contains("Potion Slot · 主动"));
-        assertFalse(all.contains("药[2] Potion Slot"));
+        assertTrue(view.lines().contains("Potion[1] DistilledChaos · Active · Threshold 9 HP"));
+        assertTrue(view.lines().contains("Empty potion slots ×2"));
+        assertFalse(all.contains("Potion Slot · Active"));
+        assertFalse(all.contains("Potion[2] Potion Slot"));
     }
 
     @Test
@@ -79,12 +79,12 @@ class StrategyStatusSnapshotTest {
 
         assertTrue(all.contains("Shuriken=2"));
         assertTrue(all.contains("Test Relic=-1"));
-        assertTrue(all.contains("未镜像遗物 1: Test Relic"));
-        assertTrue(all.contains("成长 hp/max 63/83"));
+        assertTrue(all.contains("Unmirrored relics: 1: Test Relic"));
+        assertTrue(all.contains("Growth HP/max 63/83"));
         assertTrue(all.contains("Strength=2"));
         assertTrue(all.contains("Demon Form=1"));
         assertFalse(all.contains("Dexterity="));
-        assertFalse(all.contains("额度"));
-        assertFalse(all.contains("忽略局外收益"));
+        assertFalse(all.contains("budget"));
+        assertFalse(all.contains("Ignore out-of-combat gains"));
     }
 }

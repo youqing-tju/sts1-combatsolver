@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""从 javap -c 的转储里抽某个方法的指令，便于逐条翻译怪物 AI。
+"""Extract a method's instructions from a javap -c dump to help translate monster AI.
 
-用法（先在 PowerShell 里把类落盘）：
+Usage (first save the class dump in PowerShell):
 
     $javap -p -c -classpath lib/desktop-1.0.jar com.megacrit.cardcrawl.monsters.exordium.Sentry |
         Out-File -Encoding utf8 $env:TEMP\\monsters\\Sentry.txt
 
     python tools/monster_bytecode.py $env:TEMP/monsters/Sentry.txt getMove takeTurn
 
-只做一件事：按 javap 的缩进切方法体，把指定方法原样打出来（去掉行号表与局部变量收益）。
+Split method bodies by javap indentation and print the selected method unchanged (excluding line number and local-variable tables).
 """
 import io
 import re
@@ -16,7 +16,7 @@ import sys
 
 
 def methods(path):
-    """返回 {方法名: [指令行...]}。javap 的方法体缩进 4 空格，方法头缩进 2 空格。"""
+    """Return {method name: [instruction lines...]}. javap indents bodies with 4 spaces and headers with 2."""
     text = io.open(path, encoding="utf-8", errors="replace").read().splitlines()
     out = {}
     cur = None
@@ -57,9 +57,9 @@ def main(argv):
     for name in args[1:]:
         body = found.get(name)
         if body is None:
-            print("=== %s : 没有这个方法 ===" % name)
+            print("=== %s : method not found ===" % name)
             continue
-        print("=== %s (%d 行) ===" % (name, len(body)))
+        print("=== %s (%d lines) ===" % (name, len(body)))
         for line in body:
             stripped = line.strip()
             if stripped.startswith("//") or not stripped:

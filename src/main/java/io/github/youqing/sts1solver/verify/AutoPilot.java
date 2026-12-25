@@ -209,7 +209,7 @@ public final class AutoPilot {
 
     /** 面板：回合末实时风险投影会死（蓝本 {@code StopFullAutoOnLiveRiskDeath}）。 */
     static String liveRiskNotice(int hp, int incoming) {
-        return "预计本回合会死 · 已交还控制（hp " + hp + " 对来袭 " + incoming + "）";
+        return "Death predicted this turn · Control returned (HP " + hp + " vs incoming " + incoming + ")";
     }
 
     /**
@@ -253,7 +253,7 @@ public final class AutoPilot {
 
     /** 面板上的交还控制提示（与蓝本措辞对齐：{@code 已暂停执行 / 第 N 回合 预计死亡}）。 */
     static String deathNotice(int deathTurn) {
-        return "已暂停执行 · 第 " + deathTurn + " 回合 预计死亡（当前方案预计本回合死亡，操作权已交还）";
+        return "Execution paused · Turn " + deathTurn + ": death predicted (current plan predicts death this turn; control returned)";
     }
 
     /**
@@ -268,7 +268,7 @@ public final class AutoPilot {
         io.github.youqing.sts1solver.ui.SolverPanel.setNotice(deathNotice(deathTurn));
         clearPlan();
         Trace.warn("FULL_AUTO_STOP reason=death_turn turn=" + deathTurn
-                + "  (预计本回合死亡，操作权已交还)");
+                + "  (Death predicted this turn; control returned)");
         stopAuto("death turn T" + deathTurn);
         return true;
     }
@@ -664,7 +664,7 @@ public final class AutoPilot {
                     liveRiskNotice(live.hp, incoming));
             Trace.warn("FULL_AUTO_STOP reason=live_risk_death hp=" + live.hp
                     + " block=" + live.block + " incoming=" + incoming
-                    + "  (结束回合会死，交还控制)");
+                    + "  (Ending the turn is lethal; control returned)");
             stopAuto("live end-turn risk: death");
             return true;
         } catch (Throwable t) {
@@ -801,7 +801,7 @@ public final class AutoPilot {
                 continue;
             }
             if (reportedMissingMirrors.add(k)) {
-                Trace.warn("MIRROR MISS: " + k + " 没有镜像 -> 搜索会把这张牌当成打不出");
+                Trace.warn("MIRROR MISS: " + k + " is unmodelled -> search treats the card as unplayable");
             }
         }
     }
@@ -862,9 +862,9 @@ public final class AutoPilot {
             }
             sb.append(" · ").append(m.type).append(' ').append(m.hp);
             if (m.intentAttack && m.intentDmg > 0) {
-                sb.append(" (意图").append(m.intentDmg).append(')');
+                sb.append(" (intent").append(m.intentDmg).append(')');
             } else if (m.powers.containsKey("Anger") || m.powers.containsKey("Ritual")) {
-                sb.append(" (成长)");
+                sb.append(" (growth)");
             }
         }
         String shape = lastSearchShape;
@@ -1514,7 +1514,7 @@ public final class AutoPilot {
      */
     static int deploymentDrift(io.github.youqing.sts1solver.search.RouteStep step, String why) {
         Trace.warn("DEPLOY_REPLAN reason=" + why + " step=" + step
-                + " (从根重算，不剔步)");
+                + " (replan from root, do not drop steps)");
         clearPlan();
         deployDriftsThisTurn++;
         if (deployDriftsThisTurn >= DEPLOY_DRIFT_LIMIT) {

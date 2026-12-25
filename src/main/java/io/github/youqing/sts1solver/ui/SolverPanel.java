@@ -363,14 +363,14 @@ public final class SolverPanel {
                 out.add(new Row(turn.text(next), color, false));
             }
             if (total > shown) {
-                out.add(new Row("… 还有 " + (total - shown) + " 回合（面板高度上限）",
+                out.add(new Row("… " + (total - shown) + " more turns (panel limit)",
                         new Color(0.55f, 0.55f, 0.60f, 1f), false));
             }
             if (stale) {
                 long waited = AutoPilot.searchElapsedMillis();
                 String text = waited >= 0
-                        ? String.format("重算中… %.1fs（上面是上一份路线）", waited / 1000.0)
-                        : "重算中…（上面是上一份路线）";
+                        ? String.format("Replanning… %.1fs (previous plan above)", waited / 1000.0)
+                        : "Replanning… (previous plan above)";
                 out.add(new Row(text, new Color(0.75f, 0.62f, 0.45f, 1f), false));
             }
         } else {
@@ -404,8 +404,8 @@ public final class SolverPanel {
      */
     private static void appendStrategyRows(java.util.List<Row> out) {
         out.add(new Row(strategyExpanded
-                ? "策略（药水可点 · 遗物/成长只读） [-]"
-                : "策略（药水可点） [+]",
+                ? "Strategy (potions interactive; relics/growth read-only) [-]"
+                : "Strategy (potions interactive) [+]",
                 new Color(0.86f, 0.78f, 0.62f, 1f), false,
                 Row.Kind.STRATEGY_TOGGLE, true, -1, null));
         if (!strategyExpanded) {
@@ -413,7 +413,7 @@ public final class SolverPanel {
         }
         if (strategyStatus == null || strategyStatus.lines().isEmpty()) {
             // 没有快照就说没有：留一个空标题会让人以为「点了没反应」
-            out.add(new Row("（暂无快照：本回合局面还没抓取）",
+            out.add(new Row("(No snapshot: current turn not yet captured)",
                     new Color(0.55f, 0.55f, 0.60f, 1f), false));
             return;
         }

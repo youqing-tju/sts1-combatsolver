@@ -1,13 +1,13 @@
 package io.github.youqing.sts1solver.mirror;
 
 /**
- * ColorlessPool —— 由字节码生成。
+ * ColorlessPool - generated from bytecode.
  *
- * <p>顺序 = {@code CardLibrary} 的声明顺序（= {@code srcXxxCardPool} 的真实排列），
- * 并剔除带 {@code CardTags.HEALING} 的牌 —— 随机取牌用的是
- * {@code list.get(rng.random(size - 1))}，顺序和长度错一个下标就全错。
+ * <p>Order follows {@code CardLibrary} declaration order (the actual ordering of {@code srcXxxCardPool}).
+ * Cards tagged {@code CardTags.HEALING} are excluded. Random draws use
+ * {@code list.get(rng.random(size - 1))}; any index mismatch in ordering or length breaks the mapping.
  *
- * <p>由 {@code tools/gen_card_pools.py} 从 {@code desktop-1.0.jar} 的字节码生成，不要手改。
+ * <p>Generated from {@code desktop-1.0.jar} bytecode by {@code tools/gen_card_pools.py}; do not edit manually.
  */
 public final class ColorlessPool {
 

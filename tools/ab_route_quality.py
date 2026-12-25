@@ -44,7 +44,7 @@ def main():
         if not allow:
             raise SystemExit(f"format mismatch: {base_fmt} vs {new_fmt} (not comparable); "
                              "pass --allow-format-mismatch to compare only the shared columns")
-        # 只在显式要求时才做：跨格式只比两边都有的列，缺的列一律不当成 0。
+        # Only do this when explicitly requested: compare shared columns across formats; never interpret missing columns as zero.
         print(f"WARNING cross-format comparison: {base_fmt} vs {new_fmt}; "
               "only shared columns are compared")
 
